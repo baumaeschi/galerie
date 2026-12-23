@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galerie-Baukasten v1.2 für Drupal</title>
+<style>
+body{font-family:system-ui,sans-serif;padding:16px;max-width:1100px;margin:auto;background:#fafafa;color:#222}
+h1{font-size:1.3rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;user-select:none}
+.cell{background:#fff;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.15);overflow:hidden}
+.tile{position:relative;aspect-ratio:4/3;background:#ddd;cursor:grab;touch-action:none}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.tile .nr{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:1px 6px;border-radius:3px}
+.tile .del{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:3px;font-size:13px;padding:0 6px;cursor:pointer}
+.cell.drag{opacity:.35;outline:2px solid #06c}
+.cell .fn{font-size:11px;color:#666;padding:3px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell input{width:100%;box-sizing:border-box;border:0;border-top:1px solid #eee;padding:4px 5px;font-size:12px}
+.ghost{position:fixed;pointer-events:none;z-index:9;width:160px;aspect-ratio:4/3;border-radius:4px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:.9}
+.ghost img{width:100%;height:100%;object-fit:cover}
+.bar{margin:14px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-size:1rem;padding:8px 14px;cursor:pointer}
+input[type=text].wide{width:100%;font-family:monospace;padding:6px;box-sizing:border-box}
+textarea{width:100%;height:160px;font-family:monospace;font-size:12px;box-sizing:border-box}
+.ok{color:#080;font-weight:bold}
+.hint{font-size:.85rem;color:#555}
+.web{position:absolute;left:4px;bottom:4px;font-size:11px;padding:1px 6px;border-radius:3px;color:#fff}
+.web.ok{background:#2a8a2a}.web.missing{background:#c0302a}.web.unknown,.web.wait{background:#777}
+</style></head><body>
+<h1>Galerie-Baukasten für Drupal</h1>
+<!-- VERSION des Baukastens. REGEL: jede Änderung am Baukasten = Version +0.1, Datum dazu, Eintrag zuoberst hier,
+     Version auch im <title> und in der Zeile unter der Überschrift. Zählt getrennt von galerie.js (eigene Nummer dort).
+     Auf GitHub heisst die Datei immer index.html (dann öffnet sie unter https://<konto>.github.io/<projekt>/);
+     eine heruntergeladene Kopie darf beliebig heissen, z. B. galerie-baukasten-v1.2.html.
+     „Weitermachen mit“ merkt sich der Browser pro Herkunft: alle lokal geöffneten Dateien teilen sich eine Liste,
+     die Fassung im Internet hat ihre eigene (anfangs leer).
+     1.2  23.12.2026  Für GitHub Pages (index.html): keine fest eingetragene Webseite mehr; Adresse der Webseite,
+                      Bildpfad und Adresse von galerie.js merkt sich der Browser. galerie.js-Vorgabe = Datei neben
+                      dem Baukasten. Hinweis, wenn „Weitermachen mit“ noch leer ist. Texte allgemein gehalten.
+     1.1  23.12.2026  Gestaltung einmal als <style>-Abschnitt vor der Galerie statt an jedem Bild; eigene Klasse
+                      pro Galerie (im Arbeitsstand gespeichert), Werte als kommentierte CSS-Variablen.
+                      „Ab hier ersetzen“ steht jetzt nach dem Titel, direkt vor dem Style-Abschnitt.
+     1.0  23.12.2026  Erste Fassung mit Versionsnummer: Grossansicht kommt aus galerie.js,
+                      erzeugter Code = Galerie + eine Script-Zeile. -->
+<p class="hint" style="margin-top:-8px">Version 1.2 · 23.12.2026</p>
+<!--
+  So funktioniert es:
+  - Nur webp/jpg/png/gif/avif werden genommen, sortiert nach Dateiname (1, 2, … 10 in richtiger Zahlenfolge).
+  - Bilder bleiben auf dem eigenen Computer, es wird nichts hochgeladen.
+  - Bildlegende (Häkchen): wirkt für sich, bei beiden Fassungen. Legende = derselbe Text wie der Alt-Text.
+    Leeres Feld = keine Legende bei diesem Bild. Mit Kacheln: <figure> mit <figcaption> unter der Kachel.
+    Ohne Styles: jedes Bild in eigenem Absatz, Legende darunter (umbrechen nebeneinander geht ohne Styles nicht).
+  - Bilder pro Zeile (1–3 oder automatisch): wirkt für sich, bei beiden Fassungen.
+    Mit Kacheln: höchstens N pro Zeile; jede Kachel mind. 220 px breit, auf dem Handy also weniger Spalten.
+      Technik ohne Media-Queries: minmax(min(100%, max(220px, (100% - Lücken) / N)), 1fr).
+    Ohne Styles: nur ungefähr, über die Bildbreite in Pixeln (1 = 1000, 2 = 470, 3 = 310, automatisch = 300);
+      das Theme verkleinert zu breite Bilder auf die Seitenbreite. Mit Legende trotzdem eins pro Zeile.
+  - Bildstreifen (Fassung c): eine Reihe, seitlich scrollbar, rastet bei jedem Bild ein (scroll-snap). Kein JavaScript.
+    Bilder pro Zeile = so viele Bilder sind gleichzeitig sichtbar; jedes mind. 220 px (Handy: dann 1 pro Ansicht).
+    automatisch = jedes Bild 260 px breit (auf sehr schmalen Bildschirmen 85 %, damit man das nächste anschneidet).
+    Legende wirkt hier gleich wie bei den Kacheln.
+  - JavaScript (Häkchen): hängt direkt unter die Galerie ein Skript-Element, das nur diese Galerie betrifft.
+    Kacheln + Bildstreifen: Klick = Grossansicht (‹ ›, Tasten ← → Esc, wischen). Bildstreifen: zusätzlich Pfeilknöpfe.
+    Ohne Styles: Häkchen wirkungslos (Format ohne Styles entfernt meist auch Skripte).
+  - Bilder auswählen / Weitere Bilder wählen: Datei-Dialog (mehrere Bilder markieren); hängt hinten an.
+  - Arbeitsstand speichern: schreibt Auswahl (Dateinamen), Reihenfolge, Texte, Einstellungen und kleine Vorschaubilder
+    in eine Datei (z. B. Dorfbach-arbeitsstand.json); die Fotos selbst werden NICHT gespeichert. Später mit
+    „Arbeitsstand öffnen“ weiterarbeiten, ohne die Fotos nochmals auszuwählen. Für Drupal nicht nötig (dort zählt nur der kopierte Code); nicht nach Drupal hochladen.
+    Erstes Speichern = Dialog; danach schreibt der Knopf ohne Dialog in dieselbe Datei.
+  - Zuletzt gespeichert/geöffnet (höchstens 5): Der Browser merkt sich in IndexedDB nur den Verweis auf die Datei (+ Name, Datum);
+    beim Start stehen sie als „Weitermachen mit: …“-Knöpfe da. Datei verschoben/gelöscht = Meldung + Eintrag entfernt.
+    „Arbeitsstand-Datei suchen …“ (für andere PCs / alte galerie.json): Dateifenster zeigt nur .json und startet beim zuletzt benutzten Ort.
+  - Neue Galerie: leert die Ansicht; der gespeicherte Arbeitsstand bleibt. Ungespeicherte Änderungen: erst Rückfrage.
+  - Alte galerie.json (aus der Ordner-Fassung, ohne Vorschaubilder) lässt sich mit „Arbeitsstand öffnen“ öffnen; Vorschau erscheint, sobald
+    das Bild mit gleichem Namen über „Weitere Bilder wählen“ dazukommt.
+  - Prüfung „schon auf der Webseite?“: lädt jedes Bild von Adresse der Webseite + Bildpfad + kodierter Dateiname
+    (genau wie im erzeugten Code) als Image, mit Zusatz ?pruefung=Zeit gegen den Browser-Cache. Zustände pro Bild:
+    ok (grün „auf Webseite“), missing (rot „nicht auf Webseite“), unknown (grau „?“ = nicht prüfbar). Vorher wird geprüft, ob die
+    Webseite überhaupt erreichbar ist (fetch no-cors auf die Startseite); wenn nicht: alle „nicht prüfbar“, nie „fehlt“.
+    Geprüft wird nur der Dateiname, nicht ob es dasselbe Bild ist. Wann: nach Bilder auswählen (nur neue), nach
+    Arbeitsstand öffnen, bei Änderung von Adresse/Bildpfad (Feld verlassen) und mit „Nochmals prüfen“. Nicht beim
+    Tippen oder Verschieben. Höchstens 4 Bilder gleichzeitig. Code kopieren bleibt immer möglich.
+  - Alt-Text: Standard = Dateiname ohne Endung, _ und - als Leerzeichen. Leeres Feld = alt="" (Bild gilt als Schmuck).
+  - Bildpfad: wird vor jeden Dateinamen gesetzt; Dateiname wird URL-kodiert (ü = %C3%BC, Leerzeichen = %20).
+-->
+<p id="err" hidden style="background:#fdd;border:1px solid #c00;padding:8px;border-radius:4px"></p>
+<div class="bar">
+  <button type="button" id="pickfiles" onclick="document.getElementById('files').click()">Bilder auswählen</button>
+  <button type="button" id="save" hidden>Arbeitsstand speichern</button>
+  <button type="button" id="newgal" hidden>Neue Galerie</button>
+  <span id="savemsg" hidden style="padding:4px 8px;border-radius:4px"></span>
+  <span id="count" class="hint"></span>
+  <input type="file" id="files" accept="image/*" multiple hidden>
+  <input type="file" id="jsonfile" accept=".json,application/json" hidden>
+</div>
+<div id="recent" hidden style="margin:8px 0"></div>
+<div id="openhint" style="margin:8px 0">
+  <div style="margin-bottom:6px"><b id="openlabel">Gespeicherter Arbeitsstand:</b></div>
+  <button type="button" id="open">Arbeitsstand-Datei suchen …</button>
+  <p class="hint" style="margin:6px 0 0">Für eine früher gespeicherte Galerie<span id="openhint2">, die oben nicht steht</span> (z. B. von einem anderen PC).
+  Die Datei heisst „…-arbeitsstand.json“.</p>
+  <p class="hint" id="emptyhint" style="margin:6px 0 0">Hast du schon Galerien gespeichert, aber hier steht keine? Diese Seite kennt nur Arbeitsstände,
+  die du in ihr geöffnet oder gespeichert hast. Arbeitsstände aus einer heruntergeladenen Fassung des Baukastens oder aus einem anderen Browser
+  öffnest du einmal mit „Arbeitsstand-Datei suchen …“, danach stehen sie hier unter „Weitermachen mit“.</p>
+</div>
+<p class="hint" id="savehint" hidden>„Arbeitsstand speichern“ speichert <b>nicht die Fotos</b>, sondern nur deine Arbeit daran: welche Bilder, Reihenfolge, Texte und Einstellungen
+(dazu kleine Vorschaubilder zur Anzeige). Daraus entsteht eine kleine Datei, z. B. „Dorfbach-arbeitsstand.json“. Beim nächsten Öffnen dieser Seite steht sie oben zum Anklicken bereit.
+Für Drupal ist das nicht nötig, dort zählt nur der kopierte Code.</p>
+<p id="draghint" hidden>Bilder an die gewünschte Stelle ziehen und unter jedem Bild kurz beschreiben, was darauf zu sehen ist. ✕ entfernt ein Bild.</p>
+<div class="grid" id="grid"></div>
+<p id="note" hidden style="background:#fff3e0;border:1px solid #e0a040;padding:6px 10px;border-radius:4px;margin:8px 0"></p>
+<p class="hint" id="memo"></p>
+<p>Adresse der Webseite (für die Prüfung, ob die Bilder schon hochgeladen sind):</p>
+<input type="text" class="wide" id="site" placeholder="z. B. https://www.mein-verein.ch">
+<p>Bildpfad auf der Drupal-Seite (Ordner, mit / am Ende):</p>
+<input type="text" class="wide" id="prefix" placeholder="z. B. /sites/default/files/inline-images/">
+<p class="hint" style="margin-top:4px">Beide Angaben merkt sich der Browser für das nächste Mal. Den Bildpfad siehst du in Drupal, wenn du ein hochgeladenes Bild in neuem Tab öffnest: alles zwischen der Webseiten-Adresse und dem Dateinamen.</p>
+<p><label><input type="radio" name="v" value="a" checked> Galerie mit Kacheln (braucht ein Textformat, das Styles erlaubt)</label><br>
+<label><input type="radio" name="v" value="c"> Bildstreifen zum Schieben nach links/rechts (Handy: wischen; Desktop: Trackpad, Shift + Mausrad oder Bildlaufleiste; braucht Styles wie die Kacheln)</label><br>
+<label><input type="radio" name="v" value="b"> Ohne Styles (falls Drupal die Styles entfernt)</label></p>
+<p><label>Bilder pro Zeile: <select id="cols">
+  <option value="0">automatisch (so viele wie Platz haben)</option>
+  <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
+</select></label><br>
+<span class="hint">Auf schmalen Bildschirmen (Handy) werden es automatisch weniger, damit die Bilder nicht zu klein werden.</span></p>
+<p><label><input type="checkbox" id="js" checked> Mit JavaScript: Grossansicht mit Weiterblättern; beim Bildstreifen zusätzlich Pfeilknöpfe ‹ ›</label><br>
+<span class="hint">Gilt für Kacheln und Bildstreifen. Ohne Styles gibt es kein JavaScript. Fehlt JavaScript auf der Seite, öffnet ein Klick das Bild wie bisher in neuem Tab.</span></p>
+<details style="margin:-6px 0 12px"><summary class="hint" style="cursor:pointer">Adresse von galerie.js</summary>
+<input type="text" class="wide" id="jsurl" style="margin-top:6px">
+<p class="hint" style="margin:4px 0 0">Von dort lädt die Galerie die Grossansicht. Vorgabe: die galerie.js neben diesem Baukasten. Nur ändern, wenn du eine eigene Kopie von galerie.js benutzt. Leer = Vorgabe.</p></details>
+<p><label><input type="checkbox" id="cap"> Bildlegende: die Beschreibung sichtbar unter jedem Bild anzeigen</label><br>
+<span class="hint">Ohne Styles stehen die Bilder mit Legende untereinander, eins pro Zeile.</span></p>
+<p>Code kopieren und in Drupal im Editor unter „Quelle“ einfügen.<br>
+<span class="hint">Der Code beginnt mit „Hier Text einfügen“, einer Trennlinie und dem Titel „Bildergalerie“. Änderst du die Galerie später,
+ersetze in Drupal nur den Teil ab der Zeile „Ab hier ersetzen“ (Gestaltung und Bilder) – dein Text oben und unter dem Titel bleibt.</span></p>
+<div id="webcheck" hidden style="padding:8px 10px;border-radius:4px;margin:8px 0;border:1px solid #ccc"></div>
+<p id="collectmsg" hidden style="padding:6px 10px;border-radius:4px;margin:8px 0;border:1px solid"></p>
+<div class="bar"><button id="copy">Code kopieren</button><span id="msg"></span></div>
+<textarea id="out" readonly></textarea>
+<script>
+// Grossansicht-Skript (Zoom, Vollbild, Pfeile am Streifen) liegt in galerie.js. Der erzeugte Code enthält nur eine
+// Script-Zeile unter der Galerie. Adresse = Feld „Adresse von galerie.js“ (#jsurl), leer = Vorgabe JS_DEFAULT:
+//  - Baukasten aus dem Internet geöffnet (z. B. https://<konto>.github.io/galerie/): galerie.js im selben Ordner.
+//    So benutzt jede Kopie des Projekts automatisch ihre eigene galerie.js.
+//  - Baukasten als Datei vom eigenen Computer geöffnet (file:): JS_FALLBACK, die Fassung des Original-Projekts.
+// Ältere Seiten mit eingebettetem Skript laufen unverändert weiter.
+const JS_FALLBACK='https://baumaeschi.github.io/galerie/galerie.js';
+const JS_DEFAULT=/^https?:$/.test(location.protocol)?new URL('galerie.js',location.href.split(/[?#]/)[0]).href:JS_FALLBACK;
+function jsUrl(){return document.getElementById('jsurl').value.trim()||JS_DEFAULT;}
+function jsLine(){return '<script src="'+esc(jsUrl())+'"><\/script>\n';}   // <\/ = </ (sonst endet hier das Skript des Baukastens)
+
+/* --- Vorgaben, die sich der Browser merkt (localStorage „galerieBaukasten.vorgaben“): Adresse der Webseite, Bildpfad,
+   Adresse von galerie.js. Gespeichert bei jeder Änderung der Felder und nach dem Öffnen eines Arbeitsstands (dessen
+   Angaben gelten dann auch für die nächste neue Galerie). Nichts gespeichert = Felder leer (galerie.js: Vorgabe).
+   Ein Arbeitsstand bringt seine eigene Webseite/Bildpfad mit; ältere Arbeitsstände ohne Webseite lassen das Feld. --- */
+const VORG='galerieBaukasten.vorgaben';
+function storeVorgaben(){try{localStorage.setItem(VORG,JSON.stringify({site:document.getElementById('site').value,
+  prefix:document.getElementById('prefix').value,jsurl:document.getElementById('jsurl').value}));}catch(_){}}
+function loadVorgaben(){let v={};try{v=JSON.parse(localStorage.getItem(VORG)||'{}')||{};}catch(_){}
+  if(typeof v.site==='string')document.getElementById('site').value=v.site;
+  if(typeof v.prefix==='string')document.getElementById('prefix').value=v.prefix;
+  if(typeof v.jsurl==='string')document.getElementById('jsurl').value=v.jsurl;
+  document.getElementById('jsurl').placeholder=JS_DEFAULT;}
+loadVorgaben();
+['site','prefix','jsurl'].forEach(id=>document.getElementById(id).addEventListener('input',storeVorgaben));
+document.getElementById('jsurl').addEventListener('input',()=>code());
+let items=[];   // {name, url (Vorschaubild als data-URL; leer = fehlt, z. B. aus alter galerie.json), w, h, alt}
+let removed=[]; // nur für ✕ in render(); wird nicht gespeichert
+let fileHandle=null; // gespeicherte Galerie-Datei (nach Öffnen/Speichern); weitere Speichern schreiben ohne Dialog hinein
+let fileName='';     // Name dieser Datei (Anzeige)
+let galCls='';       // Klasse der Galerie im erzeugten Code, siehe galClass()
+let dirty=false;     // true = Änderungen seit dem letzten Speichern/Öffnen
+let savedAt='';      // Uhrzeit des letzten Speicherns (Anzeige)
+let loading=false;   // während Laden: Änderungen nicht als „ungespeichert“ zählen
+const grid=document.getElementById('grid'),out=document.getElementById('out');
+const OK=/\.(webp|jpe?g|png|gif|avif)$/i;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const defAlt=n=>n.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+
+/* --- Fehler sichtbar machen: roter Kasten oben statt stiller Fehler --- */
+function showError(txt){const e=document.getElementById('err');e.textContent='⚠ '+txt;e.hidden=false;}
+// Nie englische Browsermeldungen zeigen: deErr übersetzt die Fehlerart; Technisches nur in die Konsole (F12).
+function deErr(e){const n=e&&e.name;console.warn('Galerie-Baukasten:',e);
+  return n==='NotAllowedError'?'der Browser hat den Zugriff nicht erlaubt':n==='NotFoundError'?'Datei nicht gefunden (verschoben oder gelöscht?)':
+    n==='SecurityError'?'vom Browser gesperrt':n==='NotReadableError'?'Datei kann nicht gelesen werden (verschoben, gelöscht oder in einem anderen Programm offen?)':
+    n==='QuotaExceededError'?'kein Platz mehr auf dem Laufwerk':'unerwarteter Fehler';}
+window.addEventListener('error',e=>showError('Unerwarteter Fehler im Baukasten ('+deErr(e.error)+'). Bitte die Seite neu laden.'));
+window.addEventListener('unhandledrejection',e=>showError('Unerwarteter Fehler im Baukasten ('+deErr(e.reason)+'). Bitte die Seite neu laden.'));
+let noteTimer=null;   // oranger Hinweis, verschwindet nach 15 s
+function note(txt,good){const e=document.getElementById('note');e.textContent=txt;e.hidden=false;   // good = grün statt orange
+  e.style.background=good?'#e3f6e3':'#fff3e0';e.style.borderColor=good?'#6b6':'#e0a040';
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>{e.hidden=true;},15000);}
+
+/* --- Einstellungen und Galerie-Datei --- */
+function settings(){return{site:document.getElementById('site').value,prefix:document.getElementById('prefix').value,v:document.querySelector('input[name=v]:checked').value,
+  cols:document.getElementById('cols').value,cap:document.getElementById('cap').checked,js:document.getElementById('js').checked};}
+function applySettings(st){ st=st||{}; setTimeout(storeVorgaben,0);   // Angaben des Arbeitsstands auch als Vorgabe merken
+  if(st.prefix!=null) document.getElementById('prefix').value=st.prefix;
+  if(st.site) document.getElementById('site').value=st.site;   // alte Arbeitsstände ohne Adresse: Vorgabe im Feld bleibt
+  const rv=document.querySelector('input[name=v][value="'+st.v+'"]'); if(rv) rv.checked=true;
+  if(st.cols!=null) document.getElementById('cols').value=st.cols;
+  if(st.cap!=null) document.getElementById('cap').checked=st.cap;
+  if(st.js!=null) document.getElementById('js').checked=st.js; }
+// Inhalt der Arbeitsstand-Datei: Bilder (Name, Grösse, Text, Vorschaubild) in Reihenfolge + Einstellungen
+function state(){return{_info:'Galerie-Baukasten: Arbeitsstand (ohne Fotos). Nicht nach Drupal hochladen.',version:2,
+  items:items.map(({name,w,h,alt,url})=>({name,w,h,alt,thumb:url||undefined})),settings:settings(),
+  galClass:galCls||undefined};}   // galClass: Klasse der Galerie im erzeugten Code (siehe galClass())
+// Liest auch die alte galerie.json (version 1, ohne Vorschaubilder): Vorschau fehlt dann, bis das Bild
+// mit „Weitere Bilder wählen“ dazugenommen wird (gleicher Name = Vorschau wird ergänzt, Text/Platz bleiben).
+function applyState(s){ applySettings(s.settings); galCls=typeof s.galClass==='string'&&/^galerie-[a-z0-9-]+$/.test(s.galClass)?s.galClass:'';
+  items=(s.items||[]).filter(it=>it&&it.name).map(it=>({name:it.name,w:it.w,h:it.h,alt:it.alt!=null?it.alt:defAlt(it.name),url:it.thumb||''})); }
+function save(){ if(!loading){dirty=true;memo();} }
+
+/* --- Zuletzt benutzte Arbeitsstände: IndexedDB „galerieBaukasten“, Store „recent“, Schlüssel „list“ =
+   [{title, date (ISO), handle}] neueste zuerst, höchstens 5. Nur Verweise, keine Galerie-Daten. --- */
+let recent=[];
+let dbp=null;
+function db(){ if(!dbp) dbp=new Promise((res,rej)=>{const q=indexedDB.open('galerieBaukasten',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('recent');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}); return dbp; }
+async function loadRecent(){try{const d=await db();recent=await new Promise(res=>{const q=d.transaction('recent').objectStore('recent').get('list');
+  q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([]);});}catch(_){recent=[];} showRecent();}
+async function storeRecent(){try{const d=await db();d.transaction('recent','readwrite').objectStore('recent').put(recent,'list');}catch(_){}}
+const titleOf=n=>n.replace(/\.json$/i,'').replace(/-arbeitsstand$/i,'');
+async function remember(fh){ // nach Speichern/Öffnen: Datei zuoberst in die Liste
+  const keep=[];for(const e of recent){let same=false;try{same=await e.handle.isSameEntry(fh);}catch(_){} if(!same)keep.push(e);}
+  recent=[{title:titleOf(fh.name),date:new Date().toISOString(),handle:fh}].concat(keep).slice(0,5);
+  await storeRecent();showRecent();}
+function showRecent(){
+  const box=document.getElementById('recent');box.innerHTML='';
+  box.hidden=!recent.length||!!items.length;
+  // Beschriftung über „Arbeitsstand-Datei suchen“: mit Liste „Anderer …“, ohne Liste „Gespeicherter …“
+  document.getElementById('openlabel').textContent=recent.length?'Anderer Arbeitsstand:':'Gespeicherter Arbeitsstand:';
+  document.getElementById('openhint2').hidden=!recent.length;
+  document.getElementById('emptyhint').hidden=!!recent.length;   // nur wenn die Liste leer ist
+  if(!recent.length) return;
+  const t=document.createElement('div');t.innerHTML='<b>Weitermachen mit:</b>';t.style.marginBottom='6px';box.appendChild(t);
+  recent.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.style.margin='0 6px 6px 0';
+    b.textContent=e.title+' ('+new Date(e.date).toLocaleDateString('de-CH')+')';b.title=e.handle.name;
+    b.onclick=()=>openRecent(i);box.appendChild(b);});
+}
+// Weitermachen: ein aus IndexedDB geladener Verweis hat nach dem Schliessen der Seite KEIN Recht mehr (auch nicht zum Lesen).
+// Darum im Klick als Erstes requestPermission (eine Frage für Lesen und Speichern). Abgelehnt: falls Lesen trotzdem geht,
+// öffnen (Speichern fragt dann nochmals bzw. öffnet den Speichern-Dialog); sonst deutsche Meldung, Eintrag bleibt.
+async function openRecent(i){
+  const e=recent[i];if(!e)return;
+  let p='granted';
+  try{ if(e.handle.requestPermission) p=await e.handle.requestPermission({mode:'readwrite'}); }catch(_){p='denied';}
+  if(p!=='granted'){ try{ if(e.handle.queryPermission&&await e.handle.queryPermission({mode:'read'})!=='granted') p='none'; }catch(_){p='none';} }
+  if(p==='none'){
+    showError('„'+e.title+'“ wurde nicht geöffnet, weil der Zugriff auf die Datei nicht erlaubt wurde. '+
+      'Bitte nochmals auf „'+e.title+'“ klicken und bei der Frage des Browsers „Zulassen“ bzw. „Änderungen speichern“ wählen.');
+    return;
+  }
+  try{
+    const f=await e.handle.getFile();
+    document.getElementById('err').hidden=true;
+    if(await loadText(await f.text(),e.handle.name)){ fileHandle=e.handle; await remember(e.handle); }
+  }catch(err){
+    if(err.name==='NotFoundError'||err.name==='NotReadableError'){
+      showError('Die Datei „'+e.handle.name+'“ wurde nicht gefunden (verschoben oder gelöscht). Sie ist jetzt aus der Liste entfernt. '+
+        'Liegt sie an einem anderen Ort, mit „Arbeitsstand-Datei suchen …“ öffnen.');
+      recent.splice(i,1);await storeRecent();showRecent();
+    } else if(err.name==='NotAllowedError'){
+      showError('„'+e.title+'“ wurde nicht geöffnet, weil der Browser den Zugriff nicht erlaubt hat. Bitte nochmals klicken und „Zulassen“ wählen.');
+    } else showError('„'+e.title+'“ konnte nicht geöffnet werden ('+deErr(err)+'). Mit „Arbeitsstand-Datei suchen …“ geht es auch direkt.');
+  }
+}   // aus code(): jede Änderung = ungespeichert
+function memo(){
+  const has=items.length;
+  document.getElementById('pickfiles').textContent=has?'Weitere Bilder wählen':'Bilder auswählen';
+  document.getElementById('draghint').hidden=!has;   // Satz zum Ziehen erst, wenn Bilder da sind
+  document.getElementById('openhint').hidden=!!has; document.getElementById('recent').hidden=!recent.length||!!has;
+  document.getElementById('save').hidden=!has; document.getElementById('savehint').hidden=!has;
+  document.getElementById('newgal').hidden=!has;
+  const noThumb=items.filter(it=>!it.url).length;
+  document.getElementById('memo').textContent=!has?'':
+    (fileName?(dirty?'Arbeitsstand: ungespeicherte Änderungen (Datei „'+fileName+'“).':'Arbeitsstand gespeichert in „'+fileName+'“'+(savedAt?', '+savedAt:'')+'.'):
+              'Arbeitsstand noch nicht gespeichert.')+
+    (noThumb?' '+noThumb+' Bild(er) ohne Vorschau: mit „Weitere Bilder wählen“ dazunehmen, dann erscheint sie.':'');
+}
+
+/* --- Bilder aufnehmen: Grösse messen, kleines Vorschaubild (240 px, JPEG) erzeugen --- */
+function thumb(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,240/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);res({w:im.naturalWidth,h:im.naturalHeight,url:c.toDataURL('image/jpeg',0.75)});};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(null);};im.src=u;});}
+// Hängt Bilder hinten an (nach Name sortiert). Gleicher Name schon in der Galerie:
+// - Eintrag hat schon eine Originaldatei (file): doppelt -> nicht aufnehmen + Hinweis (auf Drupal gleiche Adresse).
+// - Eintrag kennt der Baukasten nur aus dem Arbeitsstand (kein file): Datei am bestehenden Eintrag ergänzen,
+//   Platz und Text bleiben; Vorschau wird erneuert. Andere Pixelmasse als gespeichert = vermutlich anderes Bild:
+//   NICHT ersetzen, Hinweis (dann alten Eintrag mit ✕ entfernen und neu wählen).
+async function addFiles(list){
+  const fs=[...list].filter(f=>OK.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}));
+  const dup=[],done=[],diff=[];
+  for(const f of fs){
+    const old=items.find(it=>it.name===f.name);
+    if(old&&old.file){dup.push(f.name);continue;}
+    const t=await thumb(f);if(!t)continue;
+    if(old){
+      if(old.w&&old.h&&(old.w!==t.w||old.h!==t.h)){diff.push(f.name+' (gespeichert '+old.w+'×'+old.h+', gewählt '+t.w+'×'+t.h+')');continue;}
+      Object.assign(old,t,{file:f,web:undefined});done.push(f.name);   // web leeren = gleich neu prüfen (evtl. inzwischen hochgeladen)
+    } else items.push({name:f.name,alt:defAlt(f.name),...t,file:f});   // file = Originaldatei (nur im Speicher) fürs Sammeln
+  }
+  const msg=[];
+  if(dup.length) msg.push('Nicht aufgenommen, weil schon in der Galerie: '+dup.join(', ')+'. Auf Drupal hätten zwei Bilder mit gleichem Namen dieselbe Adresse – bei Bedarf eines umbenennen.');
+  if(diff.length) msg.push('Nicht übernommen, weil die Grösse nicht zum gespeicherten Bild passt (vermutlich ein anderes Bild): '+diff.join(', ')+'. Ist es trotzdem das richtige, den alten Eintrag mit ✕ entfernen und das Bild neu wählen.');
+  if(msg.length) note(msg.join(' '));
+  if(!done.length&&msg.length) document.getElementById('collectmsg').hidden=true;   // alte Sammel-Meldung nicht stehen lassen
+  if(done.length) collectMsg(done.length+' Bild'+(done.length>1?'er':'')+' ergänzt ('+done.join(', ')+'). Platz und Text sind geblieben.'+
+    ' Sind sie noch nicht auf der Webseite, danach „Nicht hochgeladene Bilder sammeln“ klicken.',true);
+  render();
+  checkWeb(false);   // nur neue / noch ungeprüfte Bilder
+}
+document.getElementById('files').onchange=e=>{addFiles(e.target.files);e.target.value='';};
+
+/* --- Arbeitsstand speichern / öffnen (Datei frei wählbar, z. B. Dorfbach-arbeitsstand.json) ---
+   Edge/Chrome: normaler Speichern-/Öffnen-Dialog; danach schreibt „Arbeitsstand speichern“ ohne Dialog in dieselbe Datei.
+   Andere Browser: Speichern = Herunterladen, Öffnen = Dateiauswahl. */
+function suggestName(){ // gemeinsamer Anfang der Bildnamen, z. B. „Dorfbach_1/_2“ -> „Dorfbach“
+  let p=items.length?items[0].name.replace(/\.[^.]+$/,''):'galerie';
+  items.forEach(it=>{const n=it.name;while(p&&!n.startsWith(p))p=p.slice(0,-1);});
+  p=p.replace(/[\s_\-.0-9]+$/,'');return (p||'galerie')+'-arbeitsstand.json';}
+async function writeTo(fh){const w=await fh.createWritable();await w.write(JSON.stringify(state(),null,1));await w.close();}
+// Arbeitsstand speichern: Normalfall = ohne Dialog in dieselbe Datei (grüne Meldung neben den Knöpfen).
+// Geht das nicht (Erlaubnis abgelehnt, Datei verschoben/gelöscht): Speichern-Dialog öffnet sich zur Wahl eines Orts.
+// Lässt der Browser den Dialog nicht mehr direkt zu (Klick schon „verbraucht“): Meldung „Nochmals klicken“, nächster Klick = Dialog.
+async function pickSaveFile(){return window.showSaveFilePicker({suggestedName:suggestName(),startIn:recent.length?recent[0].handle:'documents',
+  types:[{description:'Galerie',accept:{'application/json':['.json']}}]});}
+document.getElementById('save').onclick=async()=>{
+  const txt=JSON.stringify(state(),null,1);
+  if(!window.showSaveFilePicker){   // Ersatz: herunterladen
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    a.download=suggestName();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);fileName=a.download;
+  }else{
+    let why='';   // Grund, warum nicht in die bisherige Datei gespeichert werden konnte
+    if(fileHandle){
+      try{
+        const p=fileHandle.requestPermission?await fileHandle.requestPermission({mode:'readwrite'}):'granted';
+        if(p!=='granted') why='Der Browser hat das Schreiben in „'+fileHandle.name+'“ nicht erlaubt.';
+        else await writeTo(fileHandle);
+      }catch(e){why='„'+fileHandle.name+'“ liess sich nicht schreiben (verschoben oder gelöscht?).';}
+      if(why) fileHandle=null;
+    }
+    if(!fileHandle){
+      try{fileHandle=await pickSaveFile();await writeTo(fileHandle);}
+      catch(e){
+        if(e.name==='AbortError'){saveMsg('Nicht gespeichert (abgebrochen).'+(why?' '+why:''),false);return;}
+        if(e.name==='SecurityError'||e.name==='NotAllowedError'){saveMsg('✗ Nicht gespeichert. '+why+' Bitte nochmals auf „Arbeitsstand speichern“ klicken und einen Speicherort wählen.',false);return;}
+        saveMsg('✗ Speichern hat nicht geklappt ('+deErr(e)+'). Nochmals klicken und einen Speicherort wählen.',false);fileHandle=null;return;
+      }
+    }
+    const first=fileName!==fileHandle.name;
+    fileName=fileHandle.name;await remember(fileHandle);
+    if(first) note('Gespeichert als „'+fileName+'“. Beim nächsten Öffnen dieser Seite steht die Galerie oben unter „Weitermachen mit“ zum Anklicken bereit.',true);
+  }
+  dirty=false;savedAt=new Date().toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});memo();
+  saveMsg('✓ Gespeichert um '+savedAt+' in „'+fileName+'“',true);
+};
+// Rückmeldung direkt neben den Knöpfen nach jedem Klick auf „Arbeitsstand speichern“ (grün = ok, rot = nicht gespeichert)
+let saveTimer=null;
+function saveMsg(txt,ok){const e=document.getElementById('savemsg');e.textContent=txt;e.hidden=false;
+  e.style.background=ok?'#e3f6e3':'#fdecea';e.style.color=ok?'#165c16':'#8a1f17';
+  clearTimeout(saveTimer);if(ok)saveTimer=setTimeout(()=>{e.hidden=true;},12000);}
+async function loadText(txt,name){
+  let s;try{s=JSON.parse(txt);}catch(_){showError('„'+name+'“ ist kein gespeicherter Arbeitsstand.');return false;}
+  loading=true;try{applyState(s);render();}finally{loading=false;}
+  checkWeb(true);
+  fileName=name;dirty=false;savedAt='';memo();return true;}
+document.getElementById('open').onclick=async()=>{
+  if(!window.showOpenFilePicker){document.getElementById('jsonfile').click();return;}
+  let fh;try{[fh]=await window.showOpenFilePicker({startIn:recent.length?recent[0].handle:'documents',types:[{description:'Galerie',accept:{'application/json':['.json']}}]});}
+  catch(e){if(e.name!=='AbortError')showError('Öffnen hat nicht geklappt ('+deErr(e)+').');return;}
+  if(await loadText(await (await fh.getFile()).text(),fh.name)){fileHandle=fh;await remember(fh);}
+};
+document.getElementById('jsonfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f) loadText(await f.text(),f.name);};
+// Neue Galerie: Ansicht leeren (gespeicherter Arbeitsstand bleibt unberührt); bei ungespeicherten Änderungen erst fragen
+document.getElementById('newgal').onclick=()=>{
+  if(dirty&&!confirm('Der Arbeitsstand dieser Galerie ist nicht gespeichert und geht verloren. Trotzdem eine neue Galerie beginnen?'))return;
+  loading=true;items=[];galCls='';fileHandle=null;fileName='';savedAt='';render();loading=false;dirty=false;memo();
+  document.getElementById('savemsg').hidden=true;
+};
+window.addEventListener('beforeunload',e=>{if(dirty&&items.length){e.preventDefault();e.returnValue='';}});
+
+/* --- Prüfung: liegen die Bilder schon auf der Webseite? (siehe Kommentar oben) --- */
+const WEBTXT={ok:'✓ auf Webseite',missing:'✗ nicht auf Webseite',unknown:'? nicht prüfbar',wait:'prüfe …'};
+function badge(it){return it.web?'<span class="web '+it.web+'">'+WEBTXT[it.web]+'</span>':'';}
+// Adresse der Webseite ohne / am Ende; ohne http(s):// davor wird https:// ergänzt. Leer = keine Prüfung möglich.
+function siteBase(){let s=document.getElementById('site').value.trim().replace(/\/+$/,'');if(s&&!/^https?:\/\//i.test(s))s='https://'+s;return s;}
+function webUrl(it){return siteBase()+document.getElementById('prefix').value+encodeURIComponent(it.name.normalize('NFC'));}
+function probe(url){return new Promise(res=>{const im=new Image();const t=setTimeout(()=>{im.src='';res(null);},20000);
+  im.onload=()=>{clearTimeout(t);res(true);};im.onerror=()=>{clearTimeout(t);res(false);};im.src=url+'?pruefung='+Date.now();});}
+async function siteReachable(){if(!siteBase())return false;try{await fetch(siteBase()+'/',{mode:'no-cors',cache:'no-store'});return true;}catch(_){return false;}}
+let checkRun=0;   // laufende Prüfung; eine neue macht die alte ungültig
+async function checkWeb(all){
+  const run=++checkRun;
+  const list=items.filter(it=>all||!it.web||it.web==='unknown');if(!list.length){webSummary();return;}
+  list.forEach(it=>{it.web='wait';});render();
+  const ok=await siteReachable();if(run!==checkRun)return;
+  if(!ok){list.forEach(it=>{it.web='unknown';});render();return;}
+  let i=0;const worker=async()=>{while(i<list.length){const it=list[i++];const r=await probe(webUrl(it));
+    if(run!==checkRun)return;it.web=r===true?'ok':r===false?'missing':'unknown';render();}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+}
+function webSummary(){
+  const box=document.getElementById('webcheck');const n=items.length;box.hidden=!n;if(!n)return;
+  const c=k=>items.filter(it=>it.web===k);const miss=c('missing'),unk=c('unknown'),wait=c('wait');
+  let html,bg,bd;
+  if(wait.length){html='Prüfe, ob die Bilder schon auf der Webseite liegen …';bg='#f4f4f4';bd='#ccc';}
+  else if(unk.length===n){html=!siteBase()?'Unten bei „Adresse der Webseite“ eintragen, dann prüfe ich, ob die Bilder schon auf der Webseite liegen.'
+      :'Konnte nicht prüfen, ob die Bilder auf der Webseite liegen (kein Internet oder Webseite nicht erreichbar'
+       +(location.protocol==='https:'&&/^http:/i.test(siteBase())?'; bitte die Adresse mit https:// eintragen':'')
+       +'). Der Code funktioniert trotzdem, sobald alle Bilder hochgeladen sind.';bg='#f4f4f4';bd='#ccc';}
+  else if(miss.length){html='<b>'+miss.length+' von '+n+' Bild'+(n>1?'ern':'')+' '+(miss.length>1?'sind':'ist')+' noch nicht auf der Webseite</b> – bitte nach Drupal hochladen, sonst bleiben sie in der Galerie leer:<br>'+
+      miss.map(it=>esc(it.name)).join('<br>')+(unk.length?'<br>'+unk.length+' weitere konnte ich nicht prüfen.':'');bg='#fdecea';bd='#e0a09a';}
+  else if(unk.length){html=unk.length+' von '+n+' Bildern konnte ich nicht prüfen, die übrigen liegen auf der Webseite.';bg='#f4f4f4';bd='#ccc';}
+  else {html='✓ Alle '+n+' Bilder liegen auf der Webseite.';bg='#e3f6e3';bd='#6b6';}
+  box.innerHTML=html+' <button type="button" id="recheck" style="font-size:.85rem;padding:3px 8px;margin-left:6px">Nochmals prüfen</button>'+
+    (miss.length&&!wait.length?' <button type="button" id="collect" style="font-size:.85rem;padding:3px 8px;margin-left:6px">Nicht hochgeladene Bilder sammeln</button>':'');
+  box.style.background=bg;box.style.borderColor=bd;
+  document.getElementById('recheck').onclick=()=>checkWeb(true);
+  const cb=document.getElementById('collect');if(cb) cb.onclick=collectMissing;
+}
+document.getElementById('site').addEventListener('change',()=>{code();checkWeb(true);});
+document.getElementById('prefix').addEventListener('change',()=>checkWeb(true));
+/* --- Fehlende Bilder sammeln: alle Bilder mit Status „nicht auf Webseite“ als EINE Zip-Datei in den Download-Ordner
+   (Name z. B. Dorfbach-zum-Hochladen_2026-12-22_10-05.zip). Inhalt = unveränderte Originaldateien, Dateinamen
+   genau wie im Code (NFC, UTF-8-Kennzeichen im Zip -> ü stimmt auch nach dem Entpacken unter Windows). Jeder Klick macht
+   eine neue, vollständige Zip mit dem, was dann fehlt (nichts wird ergänzt). Bilder ohne Originaldatei (nur aus einem
+   Arbeitsstand, nur Vorschau): kommen NIE als Vorschau ins Zip, sondern werden genannt („zuerst nochmals dazunehmen“).
+   Zip ohne Komprimierung (Bilder sind schon komprimiert), eigener Code, keine fremde Bibliothek. --- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){ // files: [{name, data:Uint8Array}] -> Blob
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);   // 0x0800 = Namen in UTF-8
+    lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);
+    lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    parts.push(lh,nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);
+    ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);
+    ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    central.push(ch,nm);off+=30+nm.length+sz;
+  }
+  const csize=central.reduce((s,p)=>s+(p.byteLength||p.length),0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end],{type:'application/zip'});
+}
+async function collectMissing(){
+  const miss=items.filter(it=>it.web==='missing');
+  const have=miss.filter(it=>it.file),noFile=miss.filter(it=>!it.file);
+  const extra=noFile.length?' Diese Bilder kenne ich nur aus dem Arbeitsstand und kann sie nicht einpacken – bitte zuerst mit „Weitere Bilder wählen“ nochmals dazunehmen: '+noFile.map(it=>it.name).join(', ')+'.':'';
+  if(!have.length){collectMsg('Keine Zip erstellt.'+extra,false);return;}
+  const files=[];for(const it of have) files.push({name:it.name.normalize('NFC'),data:new Uint8Array(await it.file.arrayBuffer())});
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  // Name: gespeicherter Arbeitsstand (z. B. „Dorfbach“), sonst gemeinsamer Anfang der Bildnamen, sonst „Galerie“
+  const base=fileName?titleOf(fileName):suggestName().replace(/-arbeitsstand\.json$/,'').replace(/^galerie$/,'Galerie');
+  const zipName=base+'-zum-Hochladen_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes())+'.zip';
+  const a=document.createElement('a');a.href=URL.createObjectURL(makeZip(files));a.download=zipName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  collectMsg('„'+zipName+'“ mit '+have.length+' Bild'+(have.length>1?'ern':'')+' ist im Download-Ordner. Nächster Schritt: entpacken, die Bilder nach Drupal hochladen, dann „Nochmals prüfen“.'+extra,!noFile.length);
+}
+function collectMsg(txt,ok){const e=document.getElementById('collectmsg');e.textContent=(ok?'✓ ':'')+txt;e.hidden=false;
+  e.style.background=ok?'#e3f6e3':'#fff3e0';e.style.borderColor=ok?'#6b6':'#e0a040';}
+function render(){
+  grid.innerHTML='';
+  items.forEach((it,i)=>{
+    const c=document.createElement('div');c.className='cell';c.dataset.i=i;
+    c.innerHTML='<div class="tile">'+(it.url?'<img src="'+it.url+'" alt="">':'<span style="position:absolute;inset:28px 6px 6px;font-size:12px;color:#555">Vorschau fehlt</span>')+'<span class="nr">'+(i+1)+'</span><button class="del" title="Entfernen">✕</button>'+badge(it)+'</div>'+
+      '<div class="fn" title="'+esc(it.name)+'">'+esc(it.name)+'</div><input type="text" placeholder="Was ist zu sehen?" value="'+esc(it.alt)+'">';
+    c.querySelector('input').oninput=e=>{it.alt=e.target.value;code();};
+    c.querySelector('.del').onpointerdown=e=>e.stopPropagation();
+    c.querySelector('.del').onclick=()=>{if(!removed.includes(it.name))removed.push(it.name);items.splice(i,1);render();};
+    grid.appendChild(c);
+  });
+  document.getElementById('count').textContent=items.length?items.length+' Bilder':'';
+  webSummary();
+  memo();
+  code();
+}
+// Vor jede Galerie-Fassung: Platzhalter-Text, Trennlinie, Titel (damit man im Drupal-Editor gleich dort weiterschreiben kann).
+// Der Kommentar markiert, ab wo beim späteren Ändern der Galerie ersetzt wird, damit der eigene Text bleibt.
+// Das Grossansicht-Skript findet die Galerie weiterhin (es nimmt das Element direkt vor sich).
+// Mit Styles: Text steht in einem Rahmen mit automatischer Silbentrennung (hyphens:auto, Seite hat lang="de");
+// alles, was man in diesem Rahmen schreibt, wird getrennt. Ohne Styles (Fassung b): nur der Absatz.
+const HEAD_TAIL='<hr>\n<h4>Bildergalerie</h4>\n<!-- Ab hier ersetzen, wenn du die Galerie änderst (Style-Abschnitt und Galerie; dein Text oberhalb bleibt) -->\n';
+function code(){ codeBody(); if(!out.value) return;
+  const plain=document.querySelector('input[name=v]:checked').value==='b';
+  out.value=(plain?'<p>Hier Text einfügen</p>\n':'<div style="hyphens:auto; -webkit-hyphens:auto">\n<p>Hier Text einfügen</p>\n</div>\n')+HEAD_TAIL+out.value; }
+// Klasse der Galerie (v1.1): „galerie-“ + Name + „-“ + 4 Zufallszeichen, z. B. „galerie-dorfbach-k7m2“.
+// Name = Arbeitsstand bzw. gemeinsamer Anfang der Bildnamen, klein, ü→ue, Sonderzeichen→-; ohne Namen „bilder“.
+// Die Zufallszeichen machen die Klasse eindeutig, auch bei mehreren Galerien auf einer Seite mit gleichem/ähnlichem
+// oder fehlendem Namen. Festgelegt beim ersten Erzeugen von Code und im Arbeitsstand gespeichert (galClass), damit
+// dieselbe Galerie beim erneuten Erzeugen dieselbe Klasse behält. „Neue Galerie“ = neue Klasse.
+// Leer (galCls='') = noch nicht festgelegt (z. B. älterer Arbeitsstand ohne galClass: wird beim nächsten Erzeugen gesetzt).
+function galClass(){
+  if(galCls) return galCls;
+  const base=fileName?titleOf(fileName):suggestName().replace(/-arbeitsstand\.json$/,'');
+  let s=base.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').replace(/^galerie-?/,'').slice(0,40).replace(/-+$/,'');
+  const abc='abcdefghjkmnpqrstuvwxyz23456789';let id='';for(let i=0;i<4;i++)id+=abc[Math.floor(Math.random()*abc.length)];
+  return galCls='galerie-'+(s||'bilder')+'-'+id;
+}
+function codeBody(){
+  const p=document.getElementById('prefix').value,v=document.querySelector('input[name=v]:checked').value;
+  const src=it=>esc(p+encodeURIComponent(it.name.normalize('NFC')));  // NFC: Mac-Dateinamen speichern ü sonst als u + Punkte
+  save();
+  if(!items.length){out.value='';return;}
+  const cap=document.getElementById('cap').checked, n=+document.getElementById('cols').value;
+  const gapX=8, js=document.getElementById('js').checked;
+  const colMin=n ? 'min(100%, max(220px, calc((100% - '+((n-1)*gapX)+'px) / '+n+')))' : '220px';
+  if(v==='a'||v==='c'){
+    // v1.1: Gestaltung steht EINMAL in einem <style>-Abschnitt vor der Galerie statt an jedem Bild.
+    // Die Regeln gelten nur für die Klasse dieser Galerie (galClass(), z. B. „galerie-dorfbach“), also weder für
+    // andere Galerien auf derselben Seite noch für das Drupal-Theme. Häufig geänderte Werte als CSS-Variablen oben.
+    // Klasse doppelt im Selektor (.x.x) = stärker als Theme-Regeln für Links/Bilder (früher taten das die style-Attribute).
+    const strip=v==='c', k=galClass(), S='.'+k+'.'+k;
+    const tile=it=>'<a href="'+src(it)+'" target="_blank">\n    <img src="'+src(it)+'" alt="'+esc(it.alt)+'" width="'+it.w+'" height="'+it.h+'" loading="lazy">\n  </a>';
+    const fig=it=>cap
+      ? '<figure>\n  '+tile(it)+(it.alt.trim()?'\n  <figcaption>'+esc(it.alt)+'</figcaption>':'')+'\n</figure>'
+      : '  '+tile(it);
+    // eine Zeile im Variablen-Block: Wert links, Erklärung ab Spalte 30 als Kommentar
+    const V=(d,c)=>'  '+d.padEnd(28)+'/* '+c+' */\n';
+    const vars=
+      (strip
+        ? (n ? V('--pro-zeile: '+n+';','so viele Bilder gleichzeitig sichtbar (1, 2, 3 …); 0 wirkt wie 1')
+              +V('--min-breite: 220px;','schmaler wird ein Bild nicht (dann sind weniger gleichzeitig sichtbar)')
+             : V('--bildbreite: min(85%, 260px);','Breite jedes Bilds: 260px, auf schmalen Bildschirmen höchstens 85 %'))
+        : V('--pro-zeile: '+(n||99)+';','höchstens so viele Bilder pro Zeile; 99 = so viele, wie Platz haben; 0 wirkt wie 1')
+         +V('--min-breite: 220px;','schmaler wird ein Bild nicht, vorher rückt es in die nächste Zeile'))
+      +V('--abstand: 8px;','Abstand zwischen den Bildern; 0 = Bilder stossen aneinander')
+      +(!strip&&cap?V('--abstand-zeilen: 16px;','Abstand zwischen den Zeilen (Platz für die Legende); 0 = kein Abstand'):'')
+      +V('--ecken: 4px;','Rundung der Ecken; 0 = eckig')
+      +V('--bildformat: 4/3;','Seitenverhältnis: 4/3 quer, 3/2, 16/9, 1 = quadratisch, 3/4 hoch; Bild wird passend zugeschnitten')
+      +(cap?V('--legende-schrift: 0.9em;','Schriftgrösse der Legende im Verhältnis zum Text; 0 = Legende unsichtbar'):'');
+    // Spaltenbreite: höchstens --pro-zeile Bilder, aber nie schmaler als --min-breite und nie breiter als die Galerie
+    const perRow='min(100%, max(var(--min-breite), calc((100% - (max(1, var(--pro-zeile)) - 1) * var(--abstand)) / max(1, var(--pro-zeile)))))';
+    const layout=strip
+      ? S+' {\n'+vars+'  display: flex; gap: var(--abstand); overflow-x: auto; scroll-snap-type: x mandatory;\n  -webkit-overflow-scrolling: touch; padding-bottom: 8px; margin: 1em 0;\n}\n'
+        +S+' > * { flex: 0 0 '+(n?perRow:'var(--bildbreite)')+'; scroll-snap-align: start; }\n'
+      : S+' {\n'+vars+'  display: grid; grid-template-columns: repeat(auto-fill, minmax('+perRow+', 1fr));\n  gap: '+(cap?'var(--abstand-zeilen) ':'')+'var(--abstand); margin: 1em 0;\n}\n';
+    const css='<style>\n/* '+(strip
+        ? 'Bildstreifen „'+k+'“: seitlich schieben (Handy wischen, Desktop Trackpad / Shift+Mausrad / Bildlaufleiste), rastet bei jedem Bild ein.'
+        : 'Galerie „'+k+'“: Spalten passen sich der Bildschirmbreite an.')
+      +' Klick öffnet das Bild gross.\n   Gilt nur für diese Galerie. Werte oben im ersten Block ändern; Rest besser so lassen. */\n'
+      +layout
+      +S+' figure { margin: 0; }\n'
+      +S+' a { display: block; overflow: hidden; border-radius: var(--ecken); aspect-ratio: var(--bildformat); background: #eee; }\n'
+      +S+' img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }\n'
+      +(cap?S+' figcaption { font-size: var(--legende-schrift); line-height: 1.3; margin-top: 4px; }\n':'')
+      +'</style>\n';
+    out.value=css+'<div class="'+k+'" data-galerie="'+(strip?'streifen':'kacheln')+'">\n'+items.map(fig).join('\n')+'\n</div>\n';
+    if(js) out.value+=jsLine();
+  }else{
+    const img=it=>'<a href="'+src(it)+'" target="_blank"><img src="'+src(it)+'" alt="'+esc(it.alt)+'" width="'+({0:300,1:1000,2:470,3:310}[n])+'" loading="lazy"></a>';
+    out.value=cap
+      ? items.map(it=>'<p>'+img(it)+(it.alt.trim()?'<br>\n'+esc(it.alt):'')+'</p>').join('\n')+'\n'
+      : '<p>\n'+items.map(img).join('\n')+'\n</p>\n';
+  }
+}
+// Ziehen mit Pointer-Events (Maus und Touch); nur auf dem Bild, nicht im Alt-Feld
+let from=null,ghost=null;
+grid.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.tile');if(!t)return;e.preventDefault();
+  from=+t.parentNode.dataset.i;t.parentNode.classList.add('drag');
+  ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=items[from].url?'<img src="'+items[from].url+'">':'';document.body.appendChild(ghost);
+  move(e);
+});
+function move(e){
+  if(!ghost)return;ghost.style.left=(e.clientX-80)+'px';ghost.style.top=(e.clientY-60)+'px';
+  const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.cell');
+  if(c&&+c.dataset.i!==from){const to=+c.dataset.i;const [m]=items.splice(from,1);items.splice(to,0,m);from=to;render();grid.children[from].classList.add('drag');}
+}
+window.addEventListener('pointermove',move);
+window.addEventListener('pointerup',()=>{if(!ghost)return;ghost.remove();ghost=null;from=null;render();});
+document.getElementById('prefix').oninput=code;
+document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=code);
+document.getElementById('cap').onchange=code;
+document.getElementById('cols').onchange=code;
+document.getElementById('js').onchange=code;
+document.getElementById('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(out.value);}catch(_){out.select();document.execCommand('copy');}
+  const m=document.getElementById('msg');m.textContent='Kopiert';m.className='ok';setTimeout(()=>m.textContent='',2000);
+};
+memo();
+loadRecent();
+</script>
+</body></html>

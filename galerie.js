@@ -1,15 +1,17 @@
-/* galerie.js – Version 1.0 (23.12.2026) – Galerie-Extras zum Galerie-Baukasten (NVV Etziken)
+/* galerie.js – Version 1.1 (23.12.2026) – Galerie-Extras zum Galerie-Baukasten
    ===================================================================
    VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
    Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
+   Lizenz: MIT (siehe LICENSE im Projekt).
    Änderungen:
+     1.1  23.12.2026  Nur Kommentare allgemein gehalten (für das öffentliche Projekt). Funktion unverändert.
      1.0  23.12.2026  Erste eigene Datei (vorher in jede Seite kopiert). Grossansicht, Vollbild, Zoom, Pfeile am
                       Streifen, Handy: Tippen linkes/rechtes Drittel blättert, keine sichtbaren Pfeile.
 
    Eine Datei für alle Galerien: wird auf jeder Seite mit
-     <script src="https://baumaeschi.github.io/galerie/galerie.js"></script>
-   direkt unter der Galerie eingebunden (GitHub Pages, Projekt baumaeschi/galerie). Änderungen hier: Datei auf
-   GitHub ersetzen, danach gilt sie für alle Seiten. Browser behalten die Datei etwa 10 Minuten, nichts zu leeren.
+     <script src="https://<konto>.github.io/<projekt>/galerie.js"></script>
+   direkt unter der Galerie eingebunden (GitHub Pages; der Galerie-Baukasten schreibt die Zeile selbst). Änderungen
+   hier: Datei auf GitHub ersetzen, danach gilt sie für alle Seiten. Browser behalten die Datei etwa 10 Minuten.
 
    Was das Skript macht
    - Grossansicht mit Weiterblättern: Pfeile ‹ ›, Tastatur ← → und Esc; Klick neben das Bild oder ✕ schliesst.
@@ -37,7 +39,7 @@
    Bild wie bisher in neuem Tab. Ältere Seiten mit eingebettetem Skript laufen unabhängig davon weiter.
 */
 (function(){
-  var VERSION='1.0';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
+  var VERSION='1.1';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
@@ -104,7 +106,7 @@
       var x=btn('✕','right:10px;top:10px;font-size:22px;','Schliessen'),p=btn('‹','left:10px;top:50%;transform:translateY(-50%);','Zurück'),n=btn('›','right:10px;top:50%;transform:translateY(-50%);','Weiter');
       x.onclick=close;p.onclick=function(e){e.stopPropagation();show(cur-1);};n.onclick=function(e){e.stopPropagation();show(cur+1);};
       if(links.length<2){p.style.display=n.style.display='none';}
-      /* Touch (Handy/Tablet, Martin 23.12.): Pfeile ‹ › unsichtbar und nicht antippbar, für Screenreader aber weiter
+      /* Touch (Handy/Tablet): Pfeile ‹ › unsichtbar und nicht antippbar, für Screenreader aber weiter
          vorhanden. Stattdessen Tippen ins linke/rechte Drittel bzw. Wischen (siehe up()). Massgebend ist die zuletzt
          benutzte Eingabe: Finger = ausblenden, Maus = wieder zeigen (Geräte mit beidem). Start: grobe Zeigereingabe
          ohne Hover (pointer:coarse) = Touch. */
