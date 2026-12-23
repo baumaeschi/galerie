@@ -1,10 +1,15 @@
-/* galerie.js – Galerie-Extras zum Galerie-Baukasten (NVV Etziken)
+/* galerie.js – Version 1.0 (23.12.2026) – Galerie-Extras zum Galerie-Baukasten (NVV Etziken)
    ===================================================================
+   VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
+   Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
+   Änderungen:
+     1.0  23.12.2026  Erste eigene Datei (vorher in jede Seite kopiert). Grossansicht, Vollbild, Zoom, Pfeile am
+                      Streifen, Handy: Tippen linkes/rechtes Drittel blättert, keine sichtbaren Pfeile.
+
    Eine Datei für alle Galerien: wird auf jeder Seite mit
-     <script src="https://cdn.jsdelivr.net/gh/KONTO/PROJEKT@main/galerie.js"></script>
-   direkt unter der Galerie eingebunden. Änderungen hier gelten danach für alle Seiten
-   (jsDelivr speichert bis zu 12 Stunden zwischen; sofort: Adresse mit purge.jsdelivr.net statt cdn.jsdelivr.net
-   einmal im Browser aufrufen).
+     <script src="https://baumaeschi.github.io/galerie/galerie.js"></script>
+   direkt unter der Galerie eingebunden (GitHub Pages, Projekt baumaeschi/galerie). Änderungen hier: Datei auf
+   GitHub ersetzen, danach gilt sie für alle Seiten. Browser behalten die Datei etwa 10 Minuten, nichts zu leeren.
 
    Was das Skript macht
    - Grossansicht mit Weiterblättern: Pfeile ‹ ›, Tastatur ← → und Esc; Klick neben das Bild oder ✕ schliesst.
@@ -28,11 +33,11 @@
    Mehrere Galerien auf einer Seite: jede bekommt ihre eigene Grossansicht. Steht die Script-Zeile mehrmals auf
    der Seite (z. B. unter jeder Galerie), wird jede Galerie trotzdem nur einmal eingerichtet (Merkmal
    data-galerie-bereit am Element).
-   Lädt das Skript nicht (z. B. jsDelivr nicht erreichbar): die Bilder bleiben sichtbar und ein Klick öffnet das
+   Lädt das Skript nicht (z. B. GitHub nicht erreichbar): die Bilder bleiben sichtbar und ein Klick öffnet das
    Bild wie bisher in neuem Tab. Ältere Seiten mit eingebettetem Skript laufen unabhängig davon weiter.
 */
 (function(){
-  var VERSION='2026-12-23';   // nur zur Kontrolle: in der Browser-Konsole window.galerieBaukasten.version
+  var VERSION='1.0';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
