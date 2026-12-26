@@ -6,6 +6,8 @@ Ein kleines Werkzeug im Browser, mit dem du aus deinen Fotos eine Bildergalerie 
 
 Deine Fotos bleiben auf deinem Computer, hochgeladen wird nichts.
 
+**Aktuelle Versionen:** Baukasten **1.2** · galerie.js **1.1** (Stand 23.12.2026, Änderungen siehe [unten](#änderungen))
+
 ## Was er kann
 
 - **Fassungen:** Galerie mit Kacheln, Bildstreifen zum seitlichen Schieben oder schlichte Fassung ohne Styles.
@@ -64,7 +66,24 @@ Die erzeugten Galerien laden die Grossansicht aus `galerie.js`. Nimm für deine 
 | `galerie.js` | Grossansicht, Vollbild, Zoom und Pfeile am Bildstreifen für die fertigen Galerien |
 | `LICENSE` | Lizenz (MIT) |
 
-Beide Dateien haben eine eigene Versionsnummer. Beim Baukasten steht sie unter der Überschrift, bei `galerie.js` in der ersten Zeile.
+Beide Dateien haben eine eigene Versionsnummer. Beim Baukasten steht sie unter der Überschrift, bei `galerie.js` in der ersten Zeile. Die Nummern zählen getrennt: Jede Änderung an einer Datei erhöht ihre Nummer um 0.1.
+
+## Änderungen
+
+### Baukasten (`index.html`)
+
+| Version | Datum | Was ist neu |
+|---|---|---|
+| 1.2 | 23.12.2026 | Läuft direkt über GitHub Pages. Adresse der Webseite, Bildpfad und Adresse von `galerie.js` merkt sich der Browser, nichts ist fest eingetragen. `galerie.js` wird automatisch neben dem Baukasten gesucht. Hinweis, wenn „Weitermachen mit“ noch leer ist. |
+| 1.1 | 23.12.2026 | Gestaltung steht einmal in einem `<style>`-Abschnitt vor der Galerie statt an jedem Bild. Jede Galerie hat ihre eigene Klasse, Werte als kommentierte CSS-Variablen. „Ab hier ersetzen“ steht nach dem Titel. |
+| 1.0 | 23.12.2026 | Erste Fassung mit Versionsnummer. Die Grossansicht kommt aus `galerie.js`, der erzeugte Code enthält dafür nur eine Script-Zeile. |
+
+### galerie.js
+
+| Version | Datum | Was ist neu |
+|---|---|---|
+| 1.1 | 23.12.2026 | Nur Kommentare allgemein gehalten, Funktion unverändert. |
+| 1.0 | 23.12.2026 | Erste eigene Datei: Grossansicht mit Vollbild, Zoom und Pfeilen am Bildstreifen. Am Handy blättert Tippen links oder rechts, ohne sichtbare Pfeile. |
 
 ## Lizenz
 
