@@ -8,6 +8,13 @@ Deine Fotos bleiben auf deinem Computer, hochgeladen wird nichts.
 
 **Aktuelle Versionen:** Baukasten **1.2** · galerie.js **1.1** (Stand 23.12.2026, Änderungen siehe [unten](#änderungen))
 
+## Was ist was?
+
+- **`index.html` ist der Baukasten**, also dein Werkzeug. Damit stellst du die Galerie zusammen und kopierst den fertigen Code nach Drupal. Die Besucher deiner Webseite sehen den Baukasten nie.
+- **`galerie.js` läuft bei den Besuchern.** Deine Drupal-Seite lädt diese Datei, sobald jemand die Seite öffnet. Sie sorgt für Grossansicht, Blättern, Zoom und Vollbild. Ohne sie sind die Bilder trotzdem da, nur ohne diese Extras.
+
+  Lösche `galerie.js` deshalb nie und benenne sie nicht um. Eine neue Fassung wirkt nach wenigen Minuten in allen deinen Galerien.
+
 ## Was er kann
 
 - **Fassungen:** Galerie mit Kacheln, Bildstreifen zum seitlichen Schieben oder schlichte Fassung ohne Styles.
