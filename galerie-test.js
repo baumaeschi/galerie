@@ -1,10 +1,11 @@
-/* galerie.js – Version 1.2 (29.12.2026) – Galerie-Extras zum Galerie-Baukasten
+/* galerie.js – Version 1.3 (29.12.2026) – Galerie-Extras zum Galerie-Baukasten
    TESTFASSUNG: liegt als galerie-test.js neben galerie.js. Nach dem Test ersetzt sie galerie.js, dann diese Zeile löschen.
    ===================================================================
    VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
    Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
    Lizenz: MIT (siehe LICENSE im Projekt).
    Änderungen:
+     1.3  29.12.2026  Ein Video startet auch, wenn man dorthin blättert, jedes Mal von vorne (vorher nur beim Anklicken).
      1.2  29.12.2026  Videos: Führt ein Link zu einer Videodatei (mp4, m4v, webm, mov), zeigt die Grossansicht einen
                       Videoplayer statt eines Bildes. Fotos und Videos lassen sich mischen. Für Bilder ändert sich nichts.
      1.1  23.12.2026  Nur Kommentare allgemein gehalten (für das öffentliche Projekt). Funktion unverändert.
@@ -30,8 +31,9 @@
      verschieben, das Bild bleibt in seinem Rahmen. Stufen 1- bis 5-fach (ZMAX). Wischen blättert nur, wenn nicht
      vergrössert. Zurückgesetzt beim Blättern, Schliessen und Vollbild-Wechsel. Die Seite scrollt/zoomt dabei nicht.
    - Videos: <a href="film.mp4"><img src="standbild.webp"></a>. Das Bild im Link ist auch das Standbild im Player.
-     Anklicken öffnet die Grossansicht und spielt ab. Beim Blättern zu einem Video startet es nicht von selbst, und vor
-     dem Abspielen wird nichts vom Video geladen. Blättern und Schliessen stoppen das Video und das Laden.
+     Das Video startet, sobald es in der Grossansicht erscheint (angeklickt oder dorthin geblättert), immer von vorne.
+     Erst dann wird es geladen. Blättern und Schliessen stoppen das Video und das Laden.
+     Verweigert der Browser das Abspielen (z. B. Stromsparmodus), bleibt das Standbild mit dem ▶ des Players.
      Beim Video sind Zoom, Wischen und Tippen zum Blättern aus, damit sie die Knöpfe des Players nicht stören; neben
      dem Video (schwarzer Rand) wirken Wischen und Tippen weiter. Deshalb sind hier auch am Handy die Pfeile ‹ › sichtbar.
    - Bildstreifen: zusätzlich Pfeilknöpfe ‹ › am Streifen (am Anfang/Ende ausgeblendet).
@@ -47,7 +49,7 @@
    Bild wie bisher in neuem Tab. Ältere Seiten mit eingebettetem Skript laufen unabhängig davon weiter.
 */
 (function(){
-  var VERSION='1.2';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
+  var VERSION='1.3';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
@@ -96,7 +98,8 @@
       stopp();vid=istVideo(a);
       if(vid){im.removeAttribute('src');if(img)vd.poster=img.currentSrc||img.src;vd.setAttribute('aria-label',img&&img.alt||'Video');vd.src=a.href;}
       else{im.src=a.href;im.alt=img?img.alt:'';}
-      lage();cap.textContent=text(a)+(links.length>1?'  ('+(cur+1)+'/'+links.length+')':'');}
+      lage();cap.textContent=text(a)+(links.length>1?'  ('+(cur+1)+'/'+links.length+')':'');
+      if(vid){var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){});}}   // catch: Abspielen verweigert oder schon weitergeblättert
     var fsEl=function(){return document.fullscreenElement||document.webkitFullscreenElement;};
     function close(){if(fsEl()===ov){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}if(zr)zr();stopp();ov.style.display='none';document.body.style.overflow='';}
     function key(e){if(ov.style.display==='none'||fsEl()===vd)return;   // Vollbild des Players: Tasten gehören dem Player
@@ -195,8 +198,6 @@
       ov.appendChild(im);ov.appendChild(vd);ov.appendChild(cap);ov.appendChild(x);if(canFs)ov.appendChild(fs);ov.appendChild(p);ov.appendChild(n);document.body.appendChild(ov);
       document.addEventListener('keydown',key);
     }
-    links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();if(!ov)build();show(i);ov.style.display='flex';document.body.style.overflow='hidden';
-      if(vid){var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){});}   // verweigert der Browser das Abspielen, bleibt das Standbild mit ▶
-    });});
+    links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();if(!ov)build();show(i);ov.style.display='flex';document.body.style.overflow='hidden';});});
   }
 })();
