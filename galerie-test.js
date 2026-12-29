@@ -1,10 +1,14 @@
-/* galerie.js – Version 1.3 (29.12.2026) – Galerie-Extras zum Galerie-Baukasten
+/* galerie.js – Version 1.5 (29.12.2026) – Galerie-Extras zum Galerie-Baukasten
    TESTFASSUNG: liegt als galerie-test.js neben galerie.js. Nach dem Test ersetzt sie galerie.js, dann diese Zeile löschen.
    ===================================================================
    VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
    Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
    Lizenz: MIT (siehe LICENSE im Projekt).
    Änderungen:
+     1.5  29.12.2026  Pfeile ‹ › und ✕ sind gezeichnete Symbole statt Schriftzeichen und sitzen genau in der Mitte des Kreises
+                      (vorher hing die Lage von der Schrift des Geräts ab, die Pfeile sassen etwa 4 px zu tief).
+                      Neu einstellbar: KREIS_DECKKRAFT (gleich nach diesem Kommentar).
+     1.4  29.12.2026  Handy: Enthält eine Galerie ein Video, sind die Pfeile ‹ › auch bei ihren Fotos sichtbar (vorher nur beim Video).
      1.3  29.12.2026  Ein Video startet auch, wenn man dorthin blättert, jedes Mal von vorne (vorher nur beim Anklicken).
      1.2  29.12.2026  Videos: Führt ein Link zu einer Videodatei (mp4, m4v, webm, mov), zeigt die Grossansicht einen
                       Videoplayer statt eines Bildes. Fotos und Videos lassen sich mischen. Für Bilder ändert sich nichts.
@@ -20,7 +24,7 @@
    Was das Skript macht
    - Grossansicht mit Weiterblättern: Pfeile ‹ ›, Tastatur ← → und Esc; Klick neben das Bild oder ✕ schliesst.
      Hintergrund deckend schwarz.
-   - Handy/Tablet (Finger): keine sichtbaren Pfeile. Tippen ins linke Drittel = zurück, rechtes Drittel = weiter,
+   - Handy/Tablet (Finger): keine sichtbaren Pfeile (ausser in Galerien mit Video, siehe unten). Tippen ins linke Drittel = zurück, rechtes Drittel = weiter,
      wischen links/rechts blättert ebenfalls. Doppeltippen im mittleren Drittel vergrössert. Tippen schliesst nie,
      nur ✕.
    - Vollbild-Knopf (nur wenn der Browser Vollbild kann, also nicht auf dem iPhone): Bild füllt den Bildschirm
@@ -35,7 +39,8 @@
      Erst dann wird es geladen. Blättern und Schliessen stoppen das Video und das Laden.
      Verweigert der Browser das Abspielen (z. B. Stromsparmodus), bleibt das Standbild mit dem ▶ des Players.
      Beim Video sind Zoom, Wischen und Tippen zum Blättern aus, damit sie die Knöpfe des Players nicht stören; neben
-     dem Video (schwarzer Rand) wirken Wischen und Tippen weiter. Deshalb sind hier auch am Handy die Pfeile ‹ › sichtbar.
+     dem Video (schwarzer Rand) wirken Wischen und Tippen weiter. Deshalb sind in Galerien mit mindestens einem Video die Pfeile ‹ › auch am Handy
+     sichtbar, einheitlich bei Videos und Fotos.
    - Bildstreifen: zusätzlich Pfeilknöpfe ‹ › am Streifen (am Anfang/Ende ausgeblendet).
 
    Welche Galerien es findet
@@ -49,7 +54,14 @@
    Bild wie bisher in neuem Tab. Ältere Seiten mit eingebettetem Skript laufen unabhängig davon weiter.
 */
 (function(){
-  var VERSION='1.3';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
+  /* ===== EINSTELLUNG: hier anpassen =====
+     Deckkraft des dunklen Kreises hinter allen runden Knöpfen (Pfeile, Schliessen, Vollbild, Pfeile am Bildstreifen).
+     Zahl von 0 bis 1, mit Punkt statt Komma: 0.55 = Vorgabe, kleiner = durchsichtiger, grösser = dunkler.
+     1 = ganz schwarz; 0 = kein Kreis, nur das weisse Symbol (auf hellen Bildern dann schlecht zu sehen).
+     In der Grossansicht ist der Hintergrund schwarz: Dort sieht man den Kreis nur, wo er über einem Bild liegt. */
+  var KREIS_DECKKRAFT=0.55;
+
+  var VERSION='1.5';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
@@ -74,12 +86,17 @@
     // Streifen erkennen: Merkmal data-galerie="streifen", sonst (ohne Merkmal) an display:flex
     var mark=g.getAttribute('data-galerie');
     var strip=mark?mark==='streifen':getComputedStyle(g).display==='flex';
-    function btn(txt,css,label){var b=document.createElement('button');b.type='button';b.textContent=txt;b.setAttribute('aria-label',label);
-      b.style.cssText='position:absolute;z-index:2;border:0;border-radius:50%;width:44px;height:44px;font-size:28px;line-height:44px;padding:0;cursor:pointer;background:rgba(0,0,0,.55);color:#fff;'+css;return b;}
+    /* Symbole der runden Knöpfe, gezeichnet (SVG) statt als Schriftzeichen: gleiche Lage auf jedem Gerät.
+       Zeichenfläche 24 x 24, Mitte = 12/12. btn() setzt sie genau in die Mitte des Kreises. */
+    function icon(d){return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="display:block;flex:none"><path d="'+d+'"/></svg>';}
+    var ICON_ZURUECK=icon('M14.5 6.8L10.1 12l4.4 5.2'),ICON_WEITER=icon('M9.5 6.8L13.9 12l-4.4 5.2'),ICON_ZU=icon('M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8');
+    // sym = eines der Symbole, css = Lage des Knopfs, label = Name für Screenreader
+    function btn(sym,css,label){var b=document.createElement('button');b.type='button';b.innerHTML=sym;b.setAttribute('aria-label',label);
+      b.style.cssText='position:absolute;z-index:2;border:0;border-radius:50%;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(0,0,0,'+KREIS_DECKKRAFT+');'+css;return b;}
     /* Pfeilknöpfe am Streifen: blättern um eine Bildbreite; am Anfang/Ende ausgeblendet. */
     if(strip){
       var w=document.createElement('div');w.style.position='relative';g.parentNode.insertBefore(w,g);w.appendChild(g);
-      var l=btn('‹','left:6px;top:50%;transform:translateY(-50%);','Zurück'),r=btn('›','right:6px;top:50%;transform:translateY(-50%);','Weiter');
+      var l=btn(ICON_ZURUECK,'left:6px;top:50%;transform:translateY(-50%);','Zurück'),r=btn(ICON_WEITER,'right:6px;top:50%;transform:translateY(-50%);','Weiter');
       w.appendChild(l);w.appendChild(r);
       var step=function(){var c=g.firstElementChild;return c?c.getBoundingClientRect().width+parseFloat(getComputedStyle(g).columnGap||8):g.clientWidth;};
       l.onclick=function(){g.scrollBy({left:-step(),behavior:'smooth'});};
@@ -114,7 +131,7 @@
       var canFs=(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&(ov.requestFullscreen||ov.webkitRequestFullscreen);
       var ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>';
       var ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>';
-      var fs=btn('','right:62px;top:10px;line-height:0;','Vollbild');fs.innerHTML=ICON_ON;
+      var fs=btn(ICON_ON,'right:62px;top:10px;','Vollbild');
       fs.onclick=function(e){e.stopPropagation();if(fsEl()===ov)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
         else (ov.requestFullscreen||ov.webkitRequestFullscreen).call(ov);};
       // Grösse und Lage von Bild/Video und Legende, je nach Vollbild; das andere Element ist ausgeblendet
@@ -129,7 +146,7 @@
         lage();
         zr();};
       document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
-      var x=btn('✕','right:10px;top:10px;font-size:22px;','Schliessen'),p=btn('‹','left:10px;top:50%;transform:translateY(-50%);','Zurück'),n=btn('›','right:10px;top:50%;transform:translateY(-50%);','Weiter');
+      var x=btn(ICON_ZU,'right:10px;top:10px;','Schliessen'),p=btn(ICON_ZURUECK,'left:10px;top:50%;transform:translateY(-50%);','Zurück'),n=btn(ICON_WEITER,'right:10px;top:50%;transform:translateY(-50%);','Weiter');
       x.onclick=close;p.onclick=function(e){e.stopPropagation();show(cur-1);};n.onclick=function(e){e.stopPropagation();show(cur+1);};
       if(links.length<2){p.style.display=n.style.display='none';}
       /* Touch (Handy/Tablet): Pfeile ‹ › unsichtbar und nicht antippbar, für Screenreader aber weiter
@@ -137,7 +154,8 @@
          benutzte Eingabe: Finger = ausblenden, Maus = wieder zeigen (Geräte mit beidem). Start: grobe Zeigereingabe
          ohne Hover (pointer:coarse) = Touch. */
       var touch=!!(window.matchMedia&&matchMedia('(hover: none) and (pointer: coarse)').matches),lastType='';
-      function arrows(){var weg=touch&&!vid;p.style.opacity=n.style.opacity=weg?'0':'';p.style.pointerEvents=n.style.pointerEvents=weg?'none':'';}
+      function arrows(){var weg=touch&&!links.some(istVideo);   // Galerie mit Video: Pfeile immer sichtbar
+        p.style.opacity=n.style.opacity=weg?'0':'';p.style.pointerEvents=n.style.pointerEvents=weg?'none':'';}
       arrows();
       // Maus: nur Klick auf den schwarzen Rand schliesst (nicht vergrössert). Finger: Tippen schliesst nie, nur ✕.
       ov.onclick=function(e){if(lastType==='mouse'&&e.target===ov&&downTarget===ov&&s===1)close();};
