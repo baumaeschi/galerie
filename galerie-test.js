@@ -1,10 +1,13 @@
-/* galerie.js – Version 1.6 (30.12.2026) – Galerie-Extras zum Galerie-Baukasten
+/* galerie.js – Version 1.7 (30.12.2026) – Galerie-Extras zum Galerie-Baukasten
    TESTFASSUNG: liegt als galerie-test.js neben galerie.js. Nach dem Test ersetzt sie galerie.js, dann diese Zeile löschen.
    ===================================================================
    VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
    Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
    Lizenz: MIT (siehe LICENSE im Projekt).
    Änderungen:
+     1.7  30.12.2026  Videos: Der Player hat von Anfang an seine richtige Grösse, und die Grossansicht ist schon sichtbar, wenn das
+                      Video geladen wird (vorher war er beim Blättern kurz 0 Pixel gross, das flackerte). Abgespielt wird erst, wenn
+                      das erste Bild da ist. Anlass: In Edge war beim ersten Ansehen teils nur der Ton zu hören.
      1.6  30.12.2026  Neu auf Wunsch: Beschriftung aus dem Dateinamen, z. B. „Ohrentaucher - © Vorname Name (1/3)“. Nur für Galerien,
                       bei denen es im CSS der Seite eingeschaltet ist (siehe unten). Alle anderen bleiben unverändert.
      1.5  29.12.2026  Pfeile ‹ › und ✕ sind gezeichnete Symbole statt Schriftzeichen und sitzen genau in der Mitte des Kreises
@@ -38,11 +41,13 @@
      vergrössert. Zurückgesetzt beim Blättern, Schliessen und Vollbild-Wechsel. Die Seite scrollt/zoomt dabei nicht.
    - Videos: <a href="film.mp4"><img src="standbild.webp"></a>. Das Bild im Link ist auch das Standbild im Player.
      Das Video startet, sobald es in der Grossansicht erscheint (angeklickt oder dorthin geblättert), immer von vorne.
-     Erst dann wird es geladen. Blättern und Schliessen stoppen das Video und das Laden.
+     Erst dann wird es geladen; bis das erste Bild da ist, steht das Standbild. Blättern und Schliessen stoppen das Video und das Laden.
      Verweigert der Browser das Abspielen (z. B. Stromsparmodus), bleibt das Standbild mit dem ▶ des Players.
      Beim Video sind Zoom, Wischen und Tippen zum Blättern aus, damit sie die Knöpfe des Players nicht stören; neben
      dem Video (schwarzer Rand) wirken Wischen und Tippen weiter. Deshalb sind in Galerien mit mindestens einem Video die Pfeile ‹ › auch am Handy
      sichtbar, einheitlich bei Videos und Fotos.
+     Grösse des Players: zuerst nach dem Standbild (seine Pixel, sonst width/height im Link-Bild, sonst 16:9), dann
+     nach dem Video selbst; nie grösser als das Video und nie grösser als der Platz im Fenster.
    - Bildstreifen: zusätzlich Pfeilknöpfe ‹ › am Streifen (am Anfang/Ende ausgeblendet).
 
    - Beschriftung aus dem Dateinamen (auf Wunsch): Einschalten im CSS der Seite mit  --beschriftung:dateiname;  beim
@@ -72,7 +77,7 @@
      In der Grossansicht ist der Hintergrund schwarz: Dort sieht man den Kreis nur, wo er über einem Bild liegt. */
   var KREIS_DECKKRAFT=0.55;
 
-  var VERSION='1.6';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
+  var VERSION='1.7';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
@@ -118,10 +123,15 @@
     /* Grossansicht */
     // im = Bild, vd = Videoplayer (immer nur eines sichtbar), vid = gerade wird ein Video gezeigt
     var ov,im,vd,cap,cur=0,zr=null,vid=false,lage=null;
+    var vb=0,vh=0;        // Breite und Höhe des Videos in Pixeln, für die Grösse des Players
+    var warten=false;     // true = Video ist gewählt, spielt aber erst, wenn das erste Bild da ist
     var ausName=false;   // true = Beschriftung aus dem Dateinamen (CSS --beschriftung:dateiname), gesetzt in build()
     function istVideo(a){return /\.(mp4|m4v|webm|mov)$/i.test(a.pathname||'');}
     // Video anhalten und nicht weiter laden
-    function stopp(){if(!vd.getAttribute('src'))return;vd.pause();vd.removeAttribute('src');vd.removeAttribute('poster');vd.load();}
+    function stopp(){warten=false;if(!vd.getAttribute('src'))return;vd.pause();vd.removeAttribute('src');vd.removeAttribute('poster');vd.load();}
+    /* Abspielen, sobald Bilddaten da sind (canplay). suspend = der Browser lädt von sich aus nicht weiter, bevor abgespielt wird
+       (z. B. Datensparen auf dem Handy), dann sofort. */
+    function los(){if(!warten)return;warten=false;var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){});}   // catch: Abspielen verweigert oder schon weitergeblättert
     function text(a){var f=a.closest('figure'),fc=f&&f.querySelector('figcaption');return fc?fc.textContent:ausName?(ausDatei(a)||ausDatei(links[0])):'';}
     // „Art - © Vorname Name“ aus dem Dateinamen Art_Vorname_Name_JJJJ_MM_TT…, leer = Name passt nicht zum Muster
     function ausDatei(a){var n=a.pathname.split('/').pop();try{n=decodeURIComponent(n);}catch(_){}
@@ -129,10 +139,12 @@
       return m?m[1].replace(/_/g,' ')+' - ©\u00a0'+m[2]+' '+m[3]:'';}
     function show(i){if(zr)zr();cur=(i+links.length)%links.length;var a=links[cur],img=a.querySelector('img');
       stopp();vid=istVideo(a);
-      if(vid){im.removeAttribute('src');if(img)vd.poster=img.currentSrc||img.src;vd.setAttribute('aria-label',img&&img.alt||'Video');vd.src=a.href;}
+      if(vid){im.removeAttribute('src');if(img)vd.poster=img.currentSrc||img.src;vd.setAttribute('aria-label',img&&img.alt||'Video');
+        vb=img&&(img.naturalWidth||+img.getAttribute('width'))||0;vh=img&&(img.naturalHeight||+img.getAttribute('height'))||0;if(!vb||!vh){vb=1280;vh=720;}}
       else{im.src=a.href;im.alt=img?img.alt:'';}
       lage();cap.textContent=text(a)+(links.length>1?'  ('+(cur+1)+'/'+links.length+')':'');
-      if(vid){var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){});}}   // catch: Abspielen verweigert oder schon weitergeblättert
+      // erst jetzt laden: Grösse und Lage des Players stehen fest. load() direkt aus dem Tippen heraus erlaubt dem iPhone das spätere play()
+      if(vid){warten=true;vd.src=a.href;vd.load();}}
     var fsEl=function(){return document.fullscreenElement||document.webkitFullscreenElement;};
     function close(){if(fsEl()===ov){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}if(zr)zr();stopp();ov.style.display='none';document.body.style.overflow='';}
     function key(e){if(ov.style.display==='none'||fsEl()===vd)return;   // Vollbild des Players: Tasten gehören dem Player
@@ -141,8 +153,10 @@
       ausName=getComputedStyle(g).getPropertyValue('--beschriftung').trim()==='dateiname';
       ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:10000;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;touch-action:none;';
       im=document.createElement('img');im.style.cssText='max-width:94vw;max-height:84vh;object-fit:contain;display:block;margin:0;';
-      vd=document.createElement('video');vd.controls=true;vd.preload='none';vd.playsInline=true;vd.setAttribute('playsinline','');
+      vd=document.createElement('video');vd.controls=true;vd.preload='auto';vd.playsInline=true;vd.setAttribute('playsinline','');
       vd.addEventListener('error',function(){if(vd.getAttribute('src')){cap.textContent='Dieses Video lässt sich hier nicht abspielen.';lage();}});
+      vd.addEventListener('canplay',los);vd.addEventListener('suspend',los);
+      vd.addEventListener('loadedmetadata',function(){if(vd.videoWidth&&(vd.videoWidth!==vb||vd.videoHeight!==vh)){vb=vd.videoWidth;vh=vd.videoHeight;lage();}});
       cap=document.createElement('div');cap.style.cssText='color:#ddd;font-size:15px;margin-top:10px;padding:0 60px;text-align:center;position:relative;z-index:1;';
       /* Vollbild: Symbol = vier Ecken (Vollbild an) bzw. nach innen zeigende Ecken (Vollbild aus) */
       var canFs=(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&(ov.requestFullscreen||ov.webkitRequestFullscreen);
@@ -154,7 +168,7 @@
       // Grösse und Lage von Bild/Video und Legende, je nach Vollbild; das andere Element ist ausgeblendet
       lage=function(){var on=fsEl()===ov,g=on?'width:100vw;height:100vh;max-width:none;max-height:none;object-fit:contain;margin:0;'
                                               :'max-width:94vw;max-height:84vh;object-fit:contain;margin:0;';
-        im.style.cssText=g+'display:'+(vid?'none;':'block;');vd.style.cssText=g+'display:'+(vid?'block;':'none;');
+        im.style.cssText=g+'display:'+(vid?'none;':'block;');vd.style.cssText=g+(on||!vb?'':'width:min('+vb+'px,94vw,'+(84*vb/vh)+'vh);height:min('+vh+'px,84vh,'+(94*vh/vb)+'vw);')+'display:'+(vid?'block;':'none;');
         // Vollbild: Legende liegt unten über dem Bild, beim Video oben, sonst würde sie die Knöpfe des Players verdecken
         cap.style.cssText=on?'position:absolute;left:0;right:0;'+(vid?'top':'bottom')+':0;color:#fff;font-size:15px;padding:10px '+(vid?'110px':'60px')+';text-align:center;background:rgba(0,0,0,.55);'
                             :'color:#ddd;font-size:15px;margin-top:10px;padding:0 60px;text-align:center;position:relative;z-index:1;';
@@ -234,6 +248,6 @@
       ov.appendChild(im);ov.appendChild(vd);ov.appendChild(cap);ov.appendChild(x);if(canFs)ov.appendChild(fs);ov.appendChild(p);ov.appendChild(n);document.body.appendChild(ov);
       document.addEventListener('keydown',key);
     }
-    links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();if(!ov)build();show(i);ov.style.display='flex';document.body.style.overflow='hidden';});});
+    links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();if(!ov)build();ov.style.display='flex';document.body.style.overflow='hidden';show(i);});});
   }
 })();
