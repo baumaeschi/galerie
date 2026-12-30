@@ -1,10 +1,12 @@
-/* galerie.js – Version 1.5 (29.12.2026) – Galerie-Extras zum Galerie-Baukasten
+/* galerie.js – Version 1.6 (30.12.2026) – Galerie-Extras zum Galerie-Baukasten
    TESTFASSUNG: liegt als galerie-test.js neben galerie.js. Nach dem Test ersetzt sie galerie.js, dann diese Zeile löschen.
    ===================================================================
    VERSION – REGEL: jede Änderung an dieser Datei = Version +0.1 (hier oben, in VERSION weiter unten und in der
    Liste), Datum dazu, neuer Eintrag zuoberst. Zählt getrennt vom Baukasten (der hat seine eigene Nummer).
    Lizenz: MIT (siehe LICENSE im Projekt).
    Änderungen:
+     1.6  30.12.2026  Neu auf Wunsch: Beschriftung aus dem Dateinamen, z. B. „Ohrentaucher - © Vorname Name (1/3)“. Nur für Galerien,
+                      bei denen es im CSS der Seite eingeschaltet ist (siehe unten). Alle anderen bleiben unverändert.
      1.5  29.12.2026  Pfeile ‹ › und ✕ sind gezeichnete Symbole statt Schriftzeichen und sitzen genau in der Mitte des Kreises
                       (vorher hing die Lage von der Schrift des Geräts ab, die Pfeile sassen etwa 4 px zu tief).
                       Neu einstellbar: KREIS_DECKKRAFT (gleich nach diesem Kommentar).
@@ -43,6 +45,15 @@
      sichtbar, einheitlich bei Videos und Fotos.
    - Bildstreifen: zusätzlich Pfeilknöpfe ‹ › am Streifen (am Anfang/Ende ausgeblendet).
 
+   - Beschriftung aus dem Dateinamen (auf Wunsch): Einschalten im CSS der Seite mit  --beschriftung:dateiname;  beim
+     Element der Galerie. Fehlt der Eintrag, ist er leer oder steht etwas anderes da: wie bisher nur figcaption und Nummer.
+       Muster des Dateinamens: Art_Vorname_Name_JJJJ_MM_TT…  Die zwei Wörter vor dem Datum sind der Fotograf, alles davor
+       ist die Art (darf mehrere Wörter haben). Aus Ohrentaucher_Nora_Muster_2026_12_12_01.webp wird
+       „Ohrentaucher - © Nora Muster“. Mehrteilige Namen mit Bindestrich schreiben: Hans_von-Muster.
+       Passt ein Dateiname nicht, gilt die Beschriftung des ersten Bildes dieser Galerie. Passt auch dieses nicht, steht
+       nur die Nummer da. Hat ein Bild eine eigene Legende (figcaption), geht diese vor.
+       Im Vollbild zeigt eine solche Galerie keinen Text, auch keine Nummer.
+
    Welche Galerien es findet
    - jedes Element mit dem Merkmal data-galerie (setzt der Baukasten: "kacheln" oder "streifen"), und
    - zusätzlich das Element direkt vor der Script-Zeile, falls es Bild-Links enthält (falls Drupal das
@@ -61,7 +72,7 @@
      In der Grossansicht ist der Hintergrund schwarz: Dort sieht man den Kreis nur, wo er über einem Bild liegt. */
   var KREIS_DECKKRAFT=0.55;
 
-  var VERSION='1.5';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
+  var VERSION='1.6';   // gleiche Nummer wie oben; Kontrolle in der Browser-Konsole: galerieBaukasten.version
   var me=document.currentScript;   // diese Script-Zeile (leer, falls der Browser das nicht kennt)
 
   /* Beim ersten Laden: Funktion zum Einrichten einer Galerie anlegen. Jedes weitere Laden derselben Datei
@@ -107,10 +118,15 @@
     /* Grossansicht */
     // im = Bild, vd = Videoplayer (immer nur eines sichtbar), vid = gerade wird ein Video gezeigt
     var ov,im,vd,cap,cur=0,zr=null,vid=false,lage=null;
+    var ausName=false;   // true = Beschriftung aus dem Dateinamen (CSS --beschriftung:dateiname), gesetzt in build()
     function istVideo(a){return /\.(mp4|m4v|webm|mov)$/i.test(a.pathname||'');}
     // Video anhalten und nicht weiter laden
     function stopp(){if(!vd.getAttribute('src'))return;vd.pause();vd.removeAttribute('src');vd.removeAttribute('poster');vd.load();}
-    function text(a){var f=a.closest('figure'),fc=f&&f.querySelector('figcaption');return fc?fc.textContent:'';}
+    function text(a){var f=a.closest('figure'),fc=f&&f.querySelector('figcaption');return fc?fc.textContent:ausName?(ausDatei(a)||ausDatei(links[0])):'';}
+    // „Art - © Vorname Name“ aus dem Dateinamen Art_Vorname_Name_JJJJ_MM_TT…, leer = Name passt nicht zum Muster
+    function ausDatei(a){var n=a.pathname.split('/').pop();try{n=decodeURIComponent(n);}catch(_){}
+      var m=/^(.+)_([^_]+)_([^_]+)_\d{4}_\d\d_\d\d(?!\d)/.exec(n);
+      return m?m[1].replace(/_/g,' ')+' - ©\u00a0'+m[2]+' '+m[3]:'';}
     function show(i){if(zr)zr();cur=(i+links.length)%links.length;var a=links[cur],img=a.querySelector('img');
       stopp();vid=istVideo(a);
       if(vid){im.removeAttribute('src');if(img)vd.poster=img.currentSrc||img.src;vd.setAttribute('aria-label',img&&img.alt||'Video');vd.src=a.href;}
@@ -122,10 +138,11 @@
     function key(e){if(ov.style.display==='none'||fsEl()===vd)return;   // Vollbild des Players: Tasten gehören dem Player
       if(e.key==='Escape'&&!fsEl())close();if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1);}
     function build(){
+      ausName=getComputedStyle(g).getPropertyValue('--beschriftung').trim()==='dateiname';
       ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:10000;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;touch-action:none;';
       im=document.createElement('img');im.style.cssText='max-width:94vw;max-height:84vh;object-fit:contain;display:block;margin:0;';
       vd=document.createElement('video');vd.controls=true;vd.preload='none';vd.playsInline=true;vd.setAttribute('playsinline','');
-      vd.addEventListener('error',function(){if(vd.getAttribute('src'))cap.textContent='Dieses Video lässt sich hier nicht abspielen.';});
+      vd.addEventListener('error',function(){if(vd.getAttribute('src')){cap.textContent='Dieses Video lässt sich hier nicht abspielen.';lage();}});
       cap=document.createElement('div');cap.style.cssText='color:#ddd;font-size:15px;margin-top:10px;padding:0 60px;text-align:center;position:relative;z-index:1;';
       /* Vollbild: Symbol = vier Ecken (Vollbild an) bzw. nach innen zeigende Ecken (Vollbild aus) */
       var canFs=(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&(ov.requestFullscreen||ov.webkitRequestFullscreen);
@@ -141,6 +158,7 @@
         // Vollbild: Legende liegt unten über dem Bild, beim Video oben, sonst würde sie die Knöpfe des Players verdecken
         cap.style.cssText=on?'position:absolute;left:0;right:0;'+(vid?'top':'bottom')+':0;color:#fff;font-size:15px;padding:10px '+(vid?'110px':'60px')+';text-align:center;background:rgba(0,0,0,.55);'
                             :'color:#ddd;font-size:15px;margin-top:10px;padding:0 60px;text-align:center;position:relative;z-index:1;';
+        if(on&&ausName&&!(vid&&vd.error))cap.style.display='none';   // Vollbild: kein Text (ausser der Meldung, dass das Video nicht geht)
         arrows();};
       var fsChange=function(){var on=fsEl()===ov;fs.innerHTML=on?ICON_OFF:ICON_ON;fs.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild');
         lage();
