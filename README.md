@@ -6,7 +6,7 @@ Ein kleines Werkzeug im Browser, mit dem du aus deinen Fotos eine Bildergalerie 
 
 Deine Fotos bleiben auf deinem Computer, hochgeladen wird nichts.
 
-**Aktuelle Versionen:** Baukasten **1.2** · galerie.js **1.1** (Stand 23.12.2026, Änderungen siehe [unten](#änderungen))
+**Aktuelle Versionen:** Baukasten **1.3** · galerie.js **1.7** (Stand 30.12.2026, Änderungen siehe [unten](#änderungen))
 
 ## Was ist was?
 
@@ -19,8 +19,10 @@ Deine Fotos bleiben auf deinem Computer, hochgeladen wird nichts.
 
 - **Fassungen:** Galerie mit Kacheln, Bildstreifen zum seitlichen Schieben oder schlichte Fassung ohne Styles.
 - **Bilder pro Zeile:** 1, 2, 3 oder automatisch. Auf dem Handy werden es von selbst weniger.
-- **Bildlegende:** Auf Wunsch steht die Beschreibung sichtbar unter dem Bild. Sie ist zugleich der Alt-Text.
+- **Beschreibung:** Sie ist immer der Alt-Text. Auf Wunsch erscheint sie zusätzlich in der Grossansicht oder unter dem Bild.
+- **Beschreibung aus dem Dateinamen:** Heisst ein Bild nach dem Muster `Art_Vorname_Name_JJJJ_MM_TT`, z. B. `Ohrentaucher_Nora_Muster_2026_12_12.webp`, schlägt der Baukasten „Ohrentaucher - © Nora Muster“ vor. Mehrteilige Namen schreibst du mit Bindestrich (`Hans_von-Muster`).
 - **Grossansicht** (mit `galerie.js`): Ein Klick öffnet das Bild gross. Darin kannst du weiterblättern, auf Vollbild schalten und zoomen (Mausrad, zwei Finger, Doppelklick). Am Handy blätterst du durch Tippen links oder rechts oder durch Wischen.
+- **Videos** (mit `galerie.js`): Führt ein Link in der Galerie zu einer Videodatei (`mp4`, `m4v`, `webm`, `mov`), spielt die Grossansicht das Video ab, auch gemischt mit Fotos. Der Baukasten selbst fügt nur Bilder ein, den Link zum Video schreibst du von Hand: `<a href="film.mp4"><img src="standbild.webp" alt="…"></a>`. Hochkant-Videos vom Handy sind oft „gedreht gespeichert“; Edge zeigte solche mp4 auf einem PC ohne Bild, nur mit Ton. Solche Videos vorher aufrecht neu speichern, zum Beispiel mit [medien-umwandeln](https://github.com/baumaeschi/medien-umwandeln) ab Version 1.1.
 - **Prüfung:** Der Baukasten zeigt, welche Bilder noch nicht auf der Webseite liegen. Die fehlenden sammelt er auf Wunsch in einer Zip-Datei zum Hochladen.
 - **Arbeitsstand:** Auswahl, Reihenfolge, Texte und Einstellungen speicherst du in einer kleinen Datei (`…-arbeitsstand.json`), um später weiterzumachen. Die Fotos selbst sind nicht darin.
 - **Mehrere Galerien:** Jede Galerie hat ihre eigene Gestaltung. Mehrere Galerien auf derselben Seite stören sich also nicht.
@@ -54,6 +56,9 @@ Oben im erzeugten Code steht ein `<style>`-Abschnitt mit kommentierten Werten. E
 - `--ecken`: Rundung der Ecken
 - `--bildformat`: Seitenverhältnis, z. B. `4/3` oder `1` für quadratisch
 - `--legende-schrift`: Schriftgrösse der Legende
+- `--beschriftung: dateiname`: Hat ein Bild keine eigene Beschreibung, bildet die Grossansicht sie aus dem Dateinamen. Im Vollbild steht dann kein Text. Ohne diese Zeile bleibt der Text auch im Vollbild.
+
+Für alle Galerien zusammen gibt es in `galerie.js`, gleich nach dem langen Kommentar am Anfang, den Wert `KREIS_DECKKRAFT`. Er bestimmt, wie dunkel der Kreis hinter den Pfeilen und den anderen runden Knöpfen ist (0 = kein Kreis, 1 = schwarz, Vorgabe 0.55).
 
 ## Eigene Kopie einrichten
 
@@ -70,7 +75,7 @@ Die erzeugten Galerien laden die Grossansicht aus `galerie.js`. Nimm für deine 
 | Datei | Zweck |
 |---|---|
 | `index.html` | der Baukasten |
-| `galerie.js` | Grossansicht, Vollbild, Zoom und Pfeile am Bildstreifen für die fertigen Galerien |
+| `galerie.js` | Grossansicht für Bilder und Videos, Vollbild, Zoom und Pfeile am Bildstreifen für die fertigen Galerien |
 | `LICENSE` | Lizenz (MIT) |
 
 Beide Dateien haben eine eigene Versionsnummer. Beim Baukasten steht sie unter der Überschrift, bei `galerie.js` in der ersten Zeile. Die Nummern zählen getrennt: Jede Änderung an einer Datei erhöht ihre Nummer um 0.1.
@@ -81,6 +86,7 @@ Beide Dateien haben eine eigene Versionsnummer. Beim Baukasten steht sie unter d
 
 | Version | Datum | Was ist neu |
 |---|---|---|
+| 1.3 | 30.12.2026 | Beschreibung „Art - © Vorname Name“ aus dem Dateinamen. Neue Auswahl „Beschreibung anzeigen“ (nicht, nur in der Grossansicht, unter dem Bild und in der Grossansicht) ersetzt das Häkchen „Bildlegende“. |
 | 1.2 | 23.12.2026 | Läuft direkt über GitHub Pages. Adresse der Webseite, Bildpfad und Adresse von `galerie.js` merkt sich der Browser, nichts ist fest eingetragen. `galerie.js` wird automatisch neben dem Baukasten gesucht. Hinweis, wenn „Weitermachen mit“ noch leer ist. |
 | 1.1 | 23.12.2026 | Gestaltung steht einmal in einem `<style>`-Abschnitt vor der Galerie statt an jedem Bild. Jede Galerie hat ihre eigene Klasse, Werte als kommentierte CSS-Variablen. „Ab hier ersetzen“ steht nach dem Titel. |
 | 1.0 | 23.12.2026 | Erste Fassung mit Versionsnummer. Die Grossansicht kommt aus `galerie.js`, der erzeugte Code enthält dafür nur eine Script-Zeile. |
@@ -89,6 +95,12 @@ Beide Dateien haben eine eigene Versionsnummer. Beim Baukasten steht sie unter d
 
 | Version | Datum | Was ist neu |
 |---|---|---|
+| 1.7 | 30.12.2026 | Videos: Der Player hat beim Blättern sofort seine richtige Grösse (vorher kurzes Flackern), abgespielt wird erst, wenn das erste Bild da ist. |
+| 1.6 | 30.12.2026 | Auf Wunsch Beschriftung aus dem Dateinamen, z. B. „Ohrentaucher - © Nora Muster (1/3)“, einschalten mit `--beschriftung: dateiname`. Im Vollbild steht dann kein Text. |
+| 1.5 | 29.12.2026 | Pfeile und ✕ sind gezeichnete Symbole und sitzen genau in der Mitte des Kreises. Deckkraft des Kreises einstellbar (`KREIS_DECKKRAFT`). |
+| 1.4 | 29.12.2026 | Am Handy sind in Galerien mit Video die Pfeile auch bei den Fotos sichtbar. |
+| 1.3 | 29.12.2026 | Ein Video startet auch, wenn man dorthin blättert, jedes Mal von vorne. |
+| 1.2 | 29.12.2026 | Videos in der Grossansicht, auch gemischt mit Fotos. |
 | 1.1 | 23.12.2026 | Nur Kommentare allgemein gehalten, Funktion unverändert. |
 | 1.0 | 23.12.2026 | Erste eigene Datei: Grossansicht mit Vollbild, Zoom und Pfeilen am Bildstreifen. Am Handy blättert Tippen links oder rechts, ohne sichtbare Pfeile. |
 
